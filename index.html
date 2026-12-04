@@ -19298,6 +19298,25 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     unSalvar(id, u).then(()=> abrirFichaUnidade(id, true));
   }
 
+  /* duplica uma unidade: mesma ficha (tipos, treinamento, habilidades, equipamento, evoluções e XP),
+     com nome "(cópia)". O histórico de recompensas NÃO vai junto (senão a cópia apareceria como
+     se tivesse recebido as recompensas da original), e uma unidade destruída volta inteira. */
+  function unDuplicar(id, base){
+    const orig = base || unidadesCache[id]; if(!orig) return;
+    const novo = JSON.parse(JSON.stringify(orig));
+    delete novo.historicoXP; delete novo.destruida;
+    const nomeBase = String(orig.nome||'Unidade').replace(/\s*\(cópia(?: \d+)?\)$/,'');
+    const usados = new Set(Object.values(unidadesCache).map(u=> u.nome));
+    let nome = `${nomeBase} (cópia)`, n = 2;
+    while(usados.has(nome)) nome = `${nomeBase} (cópia ${n++})`;
+    novo.nome = nome;
+    novo.criadoEm = Date.now();
+    if(session.role!=='mestre') novo.ownerName = session.playerName;
+    const nid = 'un_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    unidadesCache[nid] = novo;
+    unSalvar(nid, novo).then(()=>{ toast(`⧉ ${nome} criada.`); abrirFichaUnidade(nid, true); });
+  }
+
   /* ---------- cartão da unidade na aba Fichas ---------- */
   function unCardHtml(id){
     const u = unidadesCache[id]; const c = unCalc(u);
@@ -19505,7 +19524,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           </section>
         </div>
         <div class="ui-dialog-actions">
-          ${ed ? `<button type="button" class="btn danger" data-excluir>Excluir unidade</button>` : ''}
+          ${ed ? `<button type="button" class="btn danger" data-excluir>Excluir unidade</button><button type="button" class="btn" data-duplicar title="Cria uma cópia desta unidade, com as mesmas escolhas e evoluções">⧉ Duplicar</button>` : ''}
           <div class="topbar-fill"></div>
           <button type="button" class="btn primary" data-x>Fechar</button>
         </div>`;
@@ -19547,6 +19566,11 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       box.querySelectorAll('[data-hmais]').forEach(b=> b.addEventListener('click', ()=> mudar(u=>{ u.hab = Object.assign({}, u.hab); u.hab[b.dataset.hmais] = unGradBase(u, b.dataset.hmais) + 1; })));
       box.querySelectorAll('[data-hmenos]').forEach(b=> b.addEventListener('click', ()=> mudar(u=>{ u.hab = Object.assign({}, u.hab); const g = unGradBase(u, b.dataset.hmenos) - 1; if(g<=2) delete u.hab[b.dataset.hmenos]; else u.hab[b.dataset.hmenos] = g; })));
       const rv = box.querySelector('[data-reviver]'); if(rv) rv.addEventListener('click', ()=> mudar(u=>{ delete u.destruida; }));
+      const dup = box.querySelector('[data-duplicar]'); if(dup) dup.addEventListener('click', ()=>{
+        if(salvarTimer){ clearTimeout(salvarTimer); salvarTimer = null; unSalvar(id, local); }
+        unEditorAberto = null; ov.remove();
+        unDuplicar(id, local);
+      });
       const ex = box.querySelector('[data-excluir]'); if(ex) ex.addEventListener('click', ()=>{
         if(!confirm(`Excluir a unidade "${local.nome||'sem nome'}"? Isso não pode ser desfeito (a não ser com Ctrl+Z logo em seguida).`)) return;
         if(salvarTimer){ clearTimeout(salvarTimer); salvarTimer = null; }
