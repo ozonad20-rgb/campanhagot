@@ -2630,6 +2630,37 @@ window.gdtEncaixarNoLimite = function(url, limite){
   .g-fim-tab td,.g-fim-tab th{font-size:.86rem;}
   .g-gloria{display:flex;flex-direction:column;gap:.3rem;margin-top:.8rem;font-size:.9rem;}
   .bm-tk-un{color:#fff;font-size:1.1em;}
+  .g-modo-linha{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.2rem 0 .6rem;}
+  .g-modo-linha select{width:auto;flex:1 1 160px;padding:.25rem .4rem;font-size:.85rem;}
+  .g-opcoes{display:flex;flex-direction:column;gap:.4rem;margin:.3rem 0 .6rem;}
+  .g-op{display:flex;gap:.6rem;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem;cursor:pointer;margin:0;}
+  .g-op:has(input:checked){border-color:var(--gold-bright);background:rgba(212,175,55,.08);}
+  .g-op input{margin-top:.25rem;width:auto;}
+  .g-op span{display:flex;flex-direction:column;gap:.15rem;}
+  .g-op b{color:var(--text);font-family:var(--f-ui);}
+  .g-op small{color:var(--muted);font-size:.8rem;line-height:1.4;}
+  .g-dragao .g-un-brasao{background:#5b1d1d;}
+  .un-evol{border:1px solid var(--gold-bright);border-radius:10px;padding:.6rem .7rem;margin:.8rem 0;background:rgba(212,175,55,.06);}
+  .un-evol-topo{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .5rem;}
+  .un-evol-topo span{font-family:var(--f-ui);color:var(--text);}
+  .un-evol-topo b{font-size:1.6rem;font-family:var(--f-ui);color:var(--muted);}
+  .un-evol-topo b.tem{color:var(--gold-bright);}
+  .un-evol-topo small{color:var(--muted);font-size:.8rem;}
+  .un-evol-itens{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem;}
+  .un-xp-mestre{display:flex;align-items:center;gap:.4rem;font-size:.82rem;margin:0;}
+  .un-xp-mestre input{width:80px;}
+  .un-evol-cards{display:flex;flex-direction:column;gap:.5rem;}
+  .un-evol-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,180px) auto;gap:.6rem;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem;}
+  .un-evol-card > div{display:flex;flex-direction:column;}
+  .un-evol-card b{color:var(--text);font-family:var(--f-ui);}
+  .un-evol-card small{color:var(--muted);font-size:.8rem;}
+  .un-evol-lista{display:flex;flex-direction:column;gap:.25rem;max-height:200px;overflow-y:auto;}
+  .un-evol-item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line-soft);padding:.2rem 0;font-size:.88rem;}
+  @media (max-width:600px){ .un-evol-card{grid-template-columns:1fr;} }
+  .un-esp .chk-linha{display:block;line-height:1.45;margin:.15rem 0;}
+  .un-esp .chk-linha input{width:auto;margin-right:.35rem;vertical-align:-2px;}
+  .un-esp .chk-linha.off{opacity:.5;}
+  .un-esp-naval{border-left:3px solid #2e6db3;padding-left:.6rem;}
   .g-layout > *{min-width:0;}
   .g-cmd-linha select,.g-chips select{min-width:0;max-width:100%;}
   @media (max-width:760px){ .g-layout{grid-template-columns:minmax(0,1fr) !important;} .g-cmd-linha{grid-template-columns:minmax(0,1fr);} }
@@ -3839,7 +3870,8 @@ window.gdtEncaixarNoLimite = function(url, limite){
     document.getElementById('rollBubbleDot').style.display = 'none';
     rollBubbleOpen = false;
     document.getElementById('rollBubblePanel').classList.remove('open');
-    if(session.role !== 'mestre'){ mestreTools.style.display = 'none'; mestreTools.innerHTML = ''; return; }
+    /* jogadores também rolam dados avulsos (sem a opção de rolagem secreta, que é só do mestre) */
+    const ehMestreRB = session.role === 'mestre';
     mestreTools.style.display = '';
     mestreTools.innerHTML = `
       <div class="rb-tools">
@@ -3854,11 +3886,11 @@ window.gdtEncaixarNoLimite = function(url, limite){
         </div>
         <div class="rb-linha">
           <input type="text" id="livreDescInput" placeholder="descrição (opcional)">
-          <label class="rb-secreta" title="Rolagem secreta: só você vê"><input type="checkbox" id="secretRollToggle" ${secretRollMode?'checked':''}>🎭</label>
+          ${ehMestreRB ? `<label class="rb-secreta" title="Rolagem secreta: só você vê"><input type="checkbox" id="secretRollToggle" ${secretRollMode?'checked':''}>🎭</label>` : ''}
         </div>
         <div id="livreResultBox"></div>
       </div>`;
-    document.getElementById('secretRollToggle').addEventListener('change', (ev)=>{ secretRollMode = ev.target.checked; });
+    const sr = document.getElementById('secretRollToggle'); if(sr) sr.addEventListener('change', (ev)=>{ secretRollMode = ev.target.checked; });
     document.getElementById('btnRollLivre').addEventListener('click', ()=>{
       const faces = parseInt(document.getElementById('livreDadoSelect').value,10) || 6;
       const qtd = Math.max(1, Math.min(20, parseInt(document.getElementById('livreQtdInput').value,10) || 1));
@@ -7182,6 +7214,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
 
   /* ============ recompensas (mestre distribui XP e dinheiro em lote pra vários personagens) ============ */
   let recompensaSelecionadas = new Set();
+  let recompensaUnidades = new Set();
   let recompensaMoedas = [{moeda:'vintem', qtd:0}];
   let recompensaXp = 0;
   let recompensaPd = 0;
@@ -7200,6 +7233,9 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
               <span>${escapeHtml(fichasCache[id].nome||'Sem nome')} <span style="color:var(--muted);font-size:.8rem;">(${escapeHtml(sub)})</span></span>
             </label>`;
     const npcsMarcados = npcIds.filter(id=> recompensaSelecionadas.has(id)).length;
+    const unIds = Object.keys(unidadesCache).filter(id=> !unidadesCache[id].destruida)
+      .sort((a,b)=> (unidadesCache[a].nome||'').localeCompare(unidadesCache[b].nome||''));
+    const unsMarcadas = unIds.filter(id=> recompensaUnidades.has(id)).length;
     wrap.innerHTML = `<div class="rec-layout">
       <div class="panel-box">
         <h3>🎁 Dar Recompensa</h3>
@@ -7220,6 +7256,16 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
             ${npcIds.map(id=>{ const f = fichasCache[id]; return linhaRec(id, [f.faccao, NPC_CATEGORIAS[npcCategoria(f)].nome].filter(Boolean).join(' · ')); }).join('')}
           </div>
           <p class="muted" style="font-size:.8rem;margin:.3rem 0 0;">Os NPCs gastam o XP pelo botão 📈 Evoluir da ficha deles.</p>
+        </details>` : ''}
+        ${unIds.length ? `<details class="rec-npcs" ${unsMarcadas?'open':''}>
+          <summary>⚔ Unidades (${unIds.length})${unsMarcadas?` · ${unsMarcadas} marcada(s)`:''}</summary>
+          <div id="recompensasUnidadesLista" style="max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;padding:.5rem;margin-top:.4rem;">
+            ${unIds.map(id=>{ const u = unidadesCache[id]; return `<label style="display:flex;align-items:center;gap:.5rem;padding:.3rem 0;cursor:pointer;">
+              <input type="checkbox" data-recompensaunid="${id}" ${recompensaUnidades.has(id)?'checked':''}>
+              <span>${escapeHtml(unSimbolo(u))} ${escapeHtml(u.nome||'Unidade')} <span style="color:var(--muted);font-size:.8rem;">(${escapeHtml(u.ownerName||'?')} · ${unSimplesFicha(u)?'simplificada':'complexa'})</span></span>
+            </label>`; }).join('')}
+          </div>
+          <p class="muted" style="font-size:.8rem;margin:.3rem 0 0;">Unidades recebem só o XP (não dinheiro nem Pontos de Destino) e o gastam em 📈 Evoluir Unidade, na ficha simplificada da unidade.</p>
         </details>` : ''}
         <div class="field-row" style="margin-top:.7rem;">
           <div><label>Experiência (XP)</label><input type="number" id="recompensaXpInput" min="0" value="${recompensaXp}"></div>
@@ -7249,6 +7295,10 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     renderRecompensasHistorico();
     document.getElementById('recHistBusca').addEventListener('input', (ev)=>{ recHistBusca = ev.target.value; recHistLimite = 25; renderRecompensasHistorico(); });
 
+    document.querySelectorAll('[data-recompensaunid]').forEach(chk=> chk.addEventListener('change', ()=>{
+      const id = chk.dataset.recompensaunid;
+      if(chk.checked) recompensaUnidades.add(id); else recompensaUnidades.delete(id);
+    }));
     document.querySelectorAll('[data-recompensafichaid]').forEach(chk=> chk.addEventListener('change', ()=>{
       const id = chk.dataset.recompensafichaid;
       if(chk.checked) recompensaSelecionadas.add(id); else recompensaSelecionadas.delete(id);
@@ -7280,8 +7330,10 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
      pendente por vez — aqui pode ser várias fichas de uma só tacada) */
   function darRecompensa(){
     const ids = Array.from(recompensaSelecionadas);
-    if(!ids.length){ toast('Selecione ao menos um personagem.'); return; }
+    const unIds = Array.from(recompensaUnidades).filter(id=> unidadesCache[id]);
+    if(!ids.length && !unIds.length){ toast('Selecione ao menos um personagem ou unidade.'); return; }
     const xp = Math.max(0, recompensaXp||0);
+    if(!ids.length && xp<=0){ toast('Unidades só recebem XP: defina a experiência.'); return; }
     const motivo = (recompensaMotivo||'').trim();
     const moedasValor = recompensaMoedas.reduce((s,m)=> s + Math.max(0,m.qtd||0)*moedaValor(m.moeda), 0);
     const pd = Math.max(0, recompensaPd||0); const objetivo = !!recompensaObjetivo;
@@ -7310,10 +7362,16 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       if(pd || devolvidos){ upd.pontosDestino = pdAntes + pd + devolvidos; upd.pontosDestinoGastos = gastosAntes - devolvidos; upd.pontosDestinoUsos = usos; }
       return fichasCol().doc(fichaId).set(upd, {merge:true}).then(()=>{ Object.assign(f, upd); });
     });
+    /* unidades: só XP de evolução */
+    if(xp > 0) unIds.forEach(uid=>{
+      const u = unidadesCache[uid];
+      const upd = { xpEvol: (u.xpEvol||0) + xp, historicoXP: (u.historicoXP||[]).concat([{tipo:'recompensa', data: Date.now(), xp, moedasTxt:'', moedasValor:0, pd:0, devolvidos:0, motivo, batchId}]) };
+      promessas.push(unidadesCol().doc(uid).set(upd, {merge:true}).then(()=>{ Object.assign(u, upd); }));
+    });
 
     Promise.all(promessas).then(()=>{
       toast('🎁 Recompensa entregue! Ela aparece no histórico à direita, onde pode ser anulada.');
-      recompensaSelecionadas = new Set();
+      recompensaSelecionadas = new Set(); recompensaUnidades = new Set();
       recompensaMoedas = [{moeda:'vintem', qtd:0}];
       recompensaXp = 0; recompensaMotivo = ''; recompensaPd = 0; recompensaObjetivo = false;
       renderRecompensasTab();
@@ -7359,10 +7417,16 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     if(disp<xp) return {st:'parcial', tirar:disp};
     return {st:'ok', tirar:xp};
   }
+  /* unidade vista "como ficha" pelo histórico: XP recebido = xpEvol, gasto = evoluções compradas */
+  function recUnAdapt(uid){
+    const u = unidadesCache[uid]; if(!u) return null;
+    return {nome: (u.nome||'Unidade') + ' ⚔', experienciaTotal: u.xpEvol||0, experienciaGasta: unEvolGasto(u), historicoXP: u.historicoXP||[], _un: true};
+  }
   function coletarRecompensas(){
     const grupos = {};
-    Object.keys(fichasCache).forEach(fid=>{
-      const f = fichasCache[fid];
+    const fontes = Object.keys(fichasCache).map(fid=> [fid, fichasCache[fid], false])
+      .concat(Object.keys(unidadesCache).map(uid=> [uid, recUnAdapt(uid), true]));
+    fontes.forEach(([fid, f, un])=>{
       (f.historicoXP||[]).forEach(h=>{
         if(!h || h.tipo!=='recompensa') return;
         const k = recChave(fid, h);
@@ -7370,7 +7434,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         if((h.data||0) < g.data) g.data = h.data||0;
         const pdInfo = recPdDaEntrada(f, h);
         g.pd = Math.max(g.pd, pdInfo.pd); if(pdInfo.dev) g.dev++;
-        g.itens.push({fid, f, h, sit: recSituacao(f, h)});
+        g.itens.push({fid, f, h, un, sit: recSituacao(f, h)});
       });
     });
     return Object.values(grupos).sort((a,b)=> b.data - a.data);
@@ -7427,7 +7491,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     if(!confirm(msg)) return;
     const avisos = [];
     const promessas = alvos.map(it=>{
-      const f = fichasCache[it.fid]; if(!f) return Promise.resolve();
+      const f = it.un ? recUnAdapt(it.fid) : fichasCache[it.fid]; if(!f) return Promise.resolve();
       const historico = (f.historicoXP||[]).map(h=> Object.assign({}, h));
       const idx = historico.findIndex(h=> h.tipo==='recompensa' && !h.anulada && recChave(it.fid, h)===chave);
       if(idx<0) return Promise.resolve();
@@ -7448,6 +7512,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       if(pdTirar < pdInfo.pd || devTirar < pdInfo.dev) avisos.push(`${f.nome}: já tinha usado parte dos Pontos de Destino`);
       h.anulada = {em: Date.now(), xp: xpTirar, moedas: moedasTirar, pd: pdTirar, dev: devTirar};
       if(sit.st==='parcial') avisos.push(`${f.nome}: só ${xpTirar} de ${h.xp} XP tirados (o resto já foi gasto)`);
+      if(it.un) return unidadesCol().doc(it.fid).set({ xpEvol: (f.experienciaTotal||0) - xpTirar, historicoXP: historico }, {merge:true});
       const upd = { experienciaTotal: (f.experienciaTotal||0) - xpTirar, historicoXP: historico };
       if(valor) upd.moedas = moedaBreakdownObj(totalAtual - moedasTirar);
       if(pdInfo.pd || pdInfo.dev){
@@ -14697,7 +14762,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     ]}
   ];
   function abrirGuia(tipo, contextoId){
-    const dados = tipo==='intriga' ? GUIA_INTRIGA : tipo==='magia' ? GUIA_MAGIA : tipo==='guerra' ? GUIA_GUERRA : GUIA_COMBATE;
+    const dados = tipo==='intriga' ? GUIA_INTRIGA : tipo==='magia' ? GUIA_MAGIA : tipo==='guerra' ? GUIA_GUERRA : tipo==='guerraSimples' ? GUIA_GUERRA_SIMPLES : GUIA_COMBATE;
     const ov = document.createElement('div'); ov.className = 'ui-overlay';
     const box = document.createElement('div'); box.className = 'ui-dialog guia-dialog';
     ov.appendChild(box); document.body.appendChild(ov);
@@ -14725,7 +14790,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         conteudo = `<h4>${g.grupo}</h4>${g.intro?`<p class="guia-intro">${g.intro}</p>`:''}${g.itens.map(itemHtml).join('')}`;
       }
       box.innerHTML = `
-        <div class="ui-dialog-head"><h3>📖 Guia ${tipo==='intriga'?'de Intriga':tipo==='magia'?'de Magia':tipo==='guerra'?'da Guerra':'de Combate'}</h3><button class="icon-btn" data-x>✕</button></div>
+        <div class="ui-dialog-head"><h3>📖 Guia ${tipo==='intriga'?'de Intriga':tipo==='magia'?'de Magia':tipo==='guerra'?'da Guerra':tipo==='guerraSimples'?'da Guerra Simplificada':'de Combate'}</h3><button class="icon-btn" data-x>✕</button></div>
         <input type="search" class="busca" data-filtro placeholder="Buscar em todo o guia…" value="${escapeHtml(filtro)}">
         <div class="guia-layout">
           <nav class="guia-nav" aria-label="Seções do guia">${dados.map((g,i)=> `<button type="button" class="guia-nav-btn ${!q && i===secao?'on':''}" data-secao="${i}">${g.grupo}<span>${g.itens.length}</span></button>`).join('')}</nav>
@@ -19096,20 +19161,64 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     fogoSelv:  {nome:'Fogo selvagem', txt:'+3 na Dificuldade de dar ordens. Só ataca com ele até usá-lo. Ao sofrer dano: 1 chance em 6 de se queimar.'},
     manteletes:{nome:'Manteletes', txt:'Movimento −10 m; +5 de Defesa contra Pontaria.', defPont:5, mov:-10},
     tartaruga: {nome:'Tartaruga (estrutura)', txt:'Movimento 10 m; +10 de Defesa; não pode atacar. Não serve para cavalaria nem navios.', defAll:10, movFixo:10},
-    torre:     {nome:'Torre de cerco', txt:'Movimento 10 m; +5 de Defesa; chega à muralha sem testar Atletismo. VA 8, Saúde 20.', defAll:5, movFixo:10}
+    torre:     {nome:'Torre de cerco', txt:'Movimento 10 m; +5 de Defesa; chega à muralha sem testar Atletismo. VA 8, Saúde 20.', defAll:5, movFixo:10},
+    /* ---- equipamento naval (regra da casa). req 'navios' = só Navios de Guerra; 'mar' = Navios de Guerra ou Marinheiros.
+       Os efeitos com "contra navios" valem quando o alvo é uma unidade de Navios de Guerra. ---- */
+    escorpConves: {nome:'Escorpiões de convés', naval:'navios', txt:'Bestas gigantes presas ao convés: +2 no dano de Pontaria e alcance de 500 m. Os virotes alcançam dragões até na altitude Alta.', danoPont:2, alcanceAlta:true},
+    catapConves:  {nome:'Catapultas de convés', naval:'navios', txt:'Lança-pedras e potes de piche — a artilharia de Westeros, que não conhece pólvora: +3 no dano de Pontaria contra navios. O peso tira 10 m de Movimento.', vsNavalDanoPont:3, mov:-10},
+    fogoNaval:    {nome:'Potes de fogo (piche e óleo)', naval:'navios', txt:'Jarros incendiários arremessados nos cascos: contra navios, a Pontaria ignora metade do VA do alvo. Uma unidade que sofre falha crítica ao atacar com eles pega fogo (1d6 de dano, sem armadura).', vsNavalMeioVA:true},
+    esporao:      {nome:'Esporão de ferro', naval:'navios', txt:'Aríete na proa: numa Carga contra navios, +4 no dano.', cargaNavalDano:4},
+    cascoFerro:   {nome:'Casco reforçado', naval:'navios', txt:'Chapas de ferro e madeira dupla no casco: +3 de VA, mas o navio fica pesado (−10 m de Movimento).', va:3, mov:-10},
+    remadores:    {nome:'Remadores dobrados', naval:'navios', txt:'Duas fileiras de remos, como nas galés da Muralha de Rochedo: +20 m de Movimento, mesmo sem vento.', mov:20},
+    castelos:     {nome:'Castelos de proa e popa', naval:'navios', txt:'Plataformas altas nas pontas do navio: +3 de Defesa contra Luta (difícil de abordar) e +1B na Pontaria contra navios.', defLuta:3, vsNavalPontB:1},
+    corvo:        {nome:'Ganchos e pontes de abordagem', naval:'mar', txt:'Arpéus, cordas e pranchas com gancho para prender o casco inimigo: +1D em Luta contra navios. O navio preso não pode usar Movimento nem Retirada até se soltar (ordem Movimento contra Atletismo passivo).', vsNavalLutaD:1}
   };
+  /* uma unidade pode ter esse equipamento? (os navais exigem navios — ou marinheiros, para os de abordagem) */
+  function unPodeEquip(u, k){
+    const E = UN_EQUIP_ESPECIAL[k]; if(!E || !E.naval) return true;
+    const ts = unTipos(u);
+    if(E.naval==='mar') return ts.includes('navios') || ts.includes('marinheiros');
+    return ts.includes('navios');
+  }
+  /* soma um campo numérico de todos os equipamentos especiais que a unidade tem */
+  function unEspSoma(u, campo){ const esp = unEquipEsp(u); return Object.keys(esp).reduce((s,k)=> s + ((UN_EQUIP_ESPECIAL[k]||{})[campo]||0), 0); }
+  function unEspTem(u, campo){ const esp = unEquipEsp(u); return Object.keys(esp).some(k=> !!(UN_EQUIP_ESPECIAL[k]||{})[campo]); }
   const UN_DIF_NOMES = [[0,'Automática'],[3,'Fácil'],[6,'Rotineira'],[9,'Desafiadora'],[12,'Formidável'],[15,'Difícil'],[18,'Muito Difícil'],[21,'Heroica']];
   function difNome(n){ let r = 'Automática'; UN_DIF_NOMES.forEach(([v,t])=>{ if(n>=v) r = t; }); return `${r} (${n})`; }
   const UN_SIMBOLOS = ['⚔','🛡','🏹','🐎','🐺','🦁','🐉','🦌','🐟','🦅','🌹','☀','❄','🔥','🌊','⚓','✝','💀','🌲','👑'];
 
-  function unGrad(u, h){ const v = u && u.hab ? u.hab[h] : undefined; return (v===undefined || v===null || v==='') ? 2 : Number(v)||0; }
+  function unGradBase(u, h){ const v = u && u.hab ? u.hab[h] : undefined; return (v===undefined || v===null || v==='') ? 2 : Number(v)||0; }
+  /* graduação final = a da criação (XP do treinamento) + o que foi comprado com XP de evolução (ficha simplificada) */
+  function unGrad(u, h){ return unGradBase(u, h) + (unEvol(u).hab[h]||0); }
+  /* ---- ficha simplificada: XP de evolução (recompensas do mestre e +20 por batalha simplificada) ---- */
+  const UN_EVOL_CUSTO = {hab:20, esp:20, va:20, dano:20};
+  const UN_EVOL_MAX_HAB = 7;
+  function unSimplesFicha(u){ return !!(u && u.modoFicha==='simples'); }
+  function unEvol(u){
+    const r = {hab:{}, va:0, dano:0, esp:{}};
+    if(!unSimplesFicha(u)) return r;
+    (u.evolucoes||[]).forEach(e=>{
+      if(e.tipo==='hab') r.hab[e.alvo] = (r.hab[e.alvo]||0) + 1;
+      else if(e.tipo==='va') r.va++;
+      else if(e.tipo==='dano') r.dano++;
+      else if(e.tipo==='esp') r.esp[e.alvo] = true;
+    });
+    return r;
+  }
+  function unEvolGasto(u){ return (u.evolucoes||[]).reduce((s,e)=> s + (e.custo||0), 0); }
+  function unXpEvolDisp(u){ return (u.xpEvol||0) - unEvolGasto(u); }
+  function unEquipEsp(u){
+    const todos = Object.assign({}, u.equipEsp||{}, unEvol(u).esp);
+    Object.keys(todos).forEach(k=>{ if(typeof unPodeEquip==='function' && !unPodeEquip(u,k)) delete todos[k]; });
+    return todos;
+  }
   function unTipos(u){ return (u && Array.isArray(u.tipos) ? u.tipos : []).filter(t=> UN_TIPOS[t]); }
   function unChaves(u){
     const s = new Set();
     unTipos(u).forEach(t=>{ const c = UN_TIPOS[t].chave; if(c==='livre') (u.espChave||[]).slice(0,3).forEach(h=> s.add(h)); else c.forEach(h=> s.add(h)); });
     return Array.from(s);
   }
-  function unXpGasto(u){ return Object.keys(u.hab||{}).reduce((s,h)=> s + Math.max(0, unGrad(u,h)-2)*20, 0); }
+  function unXpGasto(u){ return Object.keys(u.hab||{}).reduce((s,h)=> s + Math.max(0, unGradBase(u,h)-2)*20, 0); }
   function unEquipTipo(u){
     const ts = unTipos(u);
     if(u.equipDe && ts.includes(u.equipDe)) return u.equipDe;
@@ -19122,7 +19231,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const et = unEquipTipo(u); const T = UN_TIPOS[et];
     const mel = u.melhor || {};
     const eqVA = mel.va ? T.eqM : T.eq;
-    const va = eqVA.va, pa = eqVA.pa, vol = eqVA.vol;
+    const ev = unEvol(u);
+    let va = eqVA.va + ev.va; const pa = eqVA.pa, vol = eqVA.vol;
     const lutaDef = (mel.luta ? T.eqM : T.eq).luta;
     const pontDef = (mel.pont ? T.eqM : T.eq).pont || null;
     let disc = tr.disc;
@@ -19132,26 +19242,28 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       if(m==='casa') m = u.emCasa ? -3 : 3;
       disc += m; discLinhas.push(`${UN_TIPOS[t].nome}: ${m>=0?'+':''}${m}`);
     });
-    const esp = u.equipEsp || {};
+    const esp = unEquipEsp(u);
     if(esp.fogoSelv){ disc += 3; discLinhas.push('Fogo selvagem: +3'); }
     disc = Math.max(0, disc);
     const montada = ts.some(t=> UN_TIPOS[t].montada), naval = ts.some(t=> UN_TIPOS[t].naval);
     let mov = naval ? 60 : montada ? 80 : 40;
     mov -= 10*vol;
-    if(esp.manteletes) mov -= 10;
-    if(esp.tartaruga || esp.torre) mov = 10;
+    va += unEspSoma(u, 'va');
+    mov += unEspSoma(u, 'mov');
+    if(unEspTem(u, 'movFixo')) mov = 10;
     mov = Math.max(10, mov);
     const corrida = naval ? null : mov*4;
     const defesa = unGrad(u,'agilidade') + unGrad(u,'atletismo') + unGrad(u,'percepcao') - pa;
     const saude = unGrad(u,'vigor') * 3;
-    const danoLuta = unGrad(u, lutaDef[0]) + lutaDef[1];
-    const danoPont = pontDef ? unGrad(u, pontDef[0]) + pontDef[1] : null;
+    const danoLuta = unGrad(u, lutaDef[0]) + lutaDef[1] + ev.dano + unEspSoma(u, 'danoLuta');
+    const danoPont = pontDef ? unGrad(u, pontDef[0]) + pontDef[1] + ev.dano + unEspSoma(u, 'danoPont') : null;
     const poder = tr.poder + ts.reduce((s,t)=> s + UN_TIPOS[t].poder, 0);
     const xpTotal = tr.xp, xpGasto = unXpGasto(u);
     return { treino: tr, equipTipo: et, va, pa, vol, disc, discLinhas, mov, corrida, defesa, saude,
-      danoLuta, danoLutaTxt: `${HABILIDADE_LABEL[lutaDef[0]]}${lutaDef[1]? (lutaDef[1]>0?' +':' ')+lutaDef[1] : ''}`,
-      danoPont, danoPontTxt: pontDef ? `${HABILIDADE_LABEL[pontDef[0]]}${pontDef[1]? (pontDef[1]>0?' +':' ')+pontDef[1] : ''}` : null,
-      alcance: pontDef ? ({longo:'longo alcance (200 m)', curto:'curto alcance (20 m)', varia:'alcance varia'}[pontDef[2]]) : null,
+      danoLuta, danoLutaTxt: `${HABILIDADE_LABEL[lutaDef[0]]}${lutaDef[1]? (lutaDef[1]>0?' +':' ')+lutaDef[1] : ''}${ev.dano?` +${ev.dano} (evolução)`:''}`,
+      danoPont, danoPontTxt: pontDef ? `${HABILIDADE_LABEL[pontDef[0]]}${pontDef[1]? (pontDef[1]>0?' +':' ')+pontDef[1] : ''}${ev.dano?` +${ev.dano} (evolução)`:''}` : null,
+      evol: ev,
+      alcance: pontDef ? (unEspTem(u,'alcanceAlta') ? 'até 500 m (escorpiões)' : ({longo:'longo alcance (200 m)', curto:'curto alcance (20 m)', varia:'alcance varia'}[pontDef[2]])) : null,
       poder, riqueza: ts.includes('mercenarios') ? tr.merc : 0, populacao: ts.includes('plebeus') ? 2 : 0,
       xpTotal, xpGasto, xpResta: xpTotal - xpGasto, montada, naval };
   }
@@ -19169,6 +19281,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       unidadesCache = {};
       snap.forEach(doc=> unidadesCache[doc.id] = doc.data());
       try{ renderFichasList(); }catch(e){ console.error(e); }
+      try{ if(document.getElementById('paneRecompensas').classList.contains('active')) renderRecompensasHistorico(); }catch(e){ console.error(e); }
       if(guerraModo) renderIniciativaTabPreservandoFoco();
       if(unEditorAberto) unEditorAberto();
     }, err=> console.error(err));
@@ -19192,7 +19305,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       <div class="un-card-brasao">${escapeHtml(unSimbolo(u))}</div>
       <div class="un-card-corpo">
         <div class="un-card-nome">${escapeHtml(u.nome||'Unidade')}${u.destruida?' <span class="un-tag morto">destruída</span>':''}</div>
-        <div class="un-card-sub">${escapeHtml(unResumoTipos(u))} · ${c.treino.nome}${u.casa?` · ${escapeHtml(u.casa)}`:''}</div>
+        <div class="un-card-sub">${escapeHtml(unResumoTipos(u))} · ${c.treino.nome}${u.casa?` · ${escapeHtml(u.casa)}`:''}${unSimplesFicha(u)?` · 📗 ${unXpEvolDisp(u)} XP`:''}</div>
         <div class="un-card-stats"><span title="Disciplina — Dificuldade para dar ordens">🎖 ${c.disc}</span><span title="Defesa">🛡 ${c.defesa}</span><span title="Saúde">❤ ${c.saude}</span><span title="Valor de Armadura">⛨ ${c.va}</span><span title="Movimento">🦶 ${c.mov} m</span></div>
       </div>
     </div>`;
@@ -19223,6 +19336,54 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const ids = Object.keys(unidadesCache).filter(id=> unidadesCache[id].ownerName===session.playerName);
     return `<div class="fichas-group-title un-titulo">⚔ Minhas unidades <button type="button" class="btn btn-mini" data-novaunidade>+ Unidade</button></div>
       ${unListaHtml(ids, 'Nenhuma unidade. Unidades são as tropas que você leva para o modo Guerra do Combate.')}`;
+  }
+
+  /* ---------- Evoluir Unidade (ficha simplificada) ---------- */
+  function abrirEvoluirUnidade(id, uLocal, aoMudar){
+    let u = JSON.parse(JSON.stringify(uLocal || unidadesCache[id])); if(!u) return;
+    const ov = document.createElement('div'); ov.className = 'ui-overlay';
+    const box = document.createElement('div'); box.className = 'ui-dialog g-ordem-dialog un-evol-dialog';
+    ov.appendChild(box); document.body.appendChild(ov);
+    const fechar = ()=> ov.remove();
+    ov.addEventListener('mousedown', ev=>{ if(ev.target===ov) fechar(); });
+    const salvar = ()=>{ unidadesCache[id] = u; unSalvar(id, u); if(aoMudar) aoMudar(JSON.parse(JSON.stringify(u))); render(); };
+    function comprar(tipo, alvo){
+      const custo = UN_EVOL_CUSTO[tipo];
+      if(unXpEvolDisp(u) < custo){ toast('XP insuficiente.'); return; }
+      u.evolucoes = (u.evolucoes||[]).concat([{tipo, alvo: alvo||'', custo, data: Date.now()}]);
+      salvar();
+    }
+    function render(){
+      const disp = unXpEvolDisp(u); const c = unCalc(u); const esp = unEquipEsp(u);
+      const habs = Array.from(new Set(UN_HAB_BATALHA.concat(unChaves(u))));
+      const habsOk = habs.filter(h=> unGrad(u,h) < UN_EVOL_MAX_HAB);
+      const espOk = Object.keys(UN_EQUIP_ESPECIAL).filter(k=> !esp[k] && unPodeEquip(u,k));
+      const card = (titulo, desc, controle, tipo)=> `<div class="un-evol-card"><div><b>${titulo}</b><small>${desc}</small></div>${controle || '<span></span>'}<button type="button" class="btn primary" data-comprar="${tipo}" ${disp < UN_EVOL_CUSTO[tipo] ? 'disabled' : ''}>${UN_EVOL_CUSTO[tipo]} XP</button></div>`;
+      const lista = (u.evolucoes||[]).map((e,i)=> ({e,i})).reverse();
+      box.innerHTML = `
+        <div class="ui-dialog-head"><h3>📈 Evoluir ${escapeHtml(u.nome||'Unidade')}</h3><button class="icon-btn" data-x>✕</button></div>
+        <div class="un-evol-topo"><span>XP de evolução disponível</span><b class="${disp>0?'tem':''}">${disp}</b><small>recebeu ${u.xpEvol||0}, gastou ${unEvolGasto(u)}</small></div>
+        <div class="un-evol-cards">
+          ${card('Aumentar uma habilidade', `+1 graduação (máximo ${UN_EVOL_MAX_HAB}).`, habsOk.length ? `<select data-evhab>${habsOk.map(h=> `<option value="${h}">${HABILIDADE_LABEL[h]} (${unGrad(u,h)} → ${unGrad(u,h)+1})</option>`).join('')}</select>` : '<span class="muted">todas no máximo</span>', 'hab')}
+          ${card('Equipamento especial', 'Ganha um equipamento especial.', espOk.length ? `<select data-evesp>${espOk.map(k=> `<option value="${k}">${UN_EQUIP_ESPECIAL[k].nome}</option>`).join('')}</select>` : '<span class="muted">já tem todos</span>', 'esp')}
+          ${card('Valor de Armadura +1', `VA ${c.va} → ${c.va+1}.`, '', 'va')}
+          ${card('Bônus de dano +1', `Dano de Luta ${c.danoLuta} → ${c.danoLuta+1}${c.danoPont!==null?` · Pontaria ${c.danoPont} → ${c.danoPont+1}`:''}.`, '', 'dano')}
+        </div>
+        ${lista.length ? `<h4 class="un-sec">Evoluções compradas</h4><div class="un-evol-lista">${lista.map(({e,i})=> `<div class="un-evol-item"><span>${e.tipo==='hab' ? `${HABILIDADE_LABEL[e.alvo]||e.alvo} +1` : e.tipo==='esp' ? (UN_EQUIP_ESPECIAL[e.alvo]||{}).nome||e.alvo : e.tipo==='va' ? 'Valor de Armadura +1' : 'Dano +1'} <small class="muted">${e.custo} XP · ${new Date(e.data).toLocaleDateString('pt-BR')}</small></span><button type="button" class="row-del" data-desfazer="${i}" title="Desfazer e devolver o XP">↩</button></div>`).join('')}</div>` : ''}
+        <div class="ui-dialog-actions"><div class="topbar-fill"></div><button type="button" class="btn primary" data-x>Pronto</button></div>`;
+      box.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', fechar));
+      box.querySelectorAll('[data-comprar]').forEach(b=> b.addEventListener('click', ()=>{
+        const t = b.dataset.comprar;
+        if(t==='hab'){ const sel = box.querySelector('[data-evhab]'); if(!sel) return; comprar('hab', sel.value); }
+        else if(t==='esp'){ const sel = box.querySelector('[data-evesp]'); if(!sel) return; comprar('esp', sel.value); }
+        else comprar(t);
+      }));
+      box.querySelectorAll('[data-desfazer]').forEach(b=> b.addEventListener('click', ()=>{
+        const i = parseInt(b.dataset.desfazer,10);
+        u.evolucoes = (u.evolucoes||[]).filter((_,j)=> j!==i); salvar();
+      }));
+    }
+    render();
   }
 
   /* ---------- editor da ficha de unidade ---------- */
@@ -19271,6 +19432,14 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
               ${session.role==='mestre' ? `<div><label>Dono</label><select data-c="ownerName">${donos.map(d=> `<option value="${escapeHtml(d)}" ${u.ownerName===d?'selected':''}>${escapeHtml(d)}</option>`).join('')}</select></div>` : ''}
             </div>
 
+            <h4 class="un-sec">Tipo de ficha</h4>
+            <div class="seg un-seg">
+              <button type="button" class="seg-btn ${unSimplesFicha(u)?'':'on'}" data-modoficha="complexa" ${dis}>📘 Complexa (livro)</button>
+              <button type="button" class="seg-btn ${unSimplesFicha(u)?'on':''}" data-modoficha="simples" ${dis}>📗 Simplificada</button>
+            </div>
+            <p class="un-desc">${unSimplesFicha(u)
+              ? 'Simplificada: o treinamento não muda depois das batalhas. A unidade ganha XP (do mestre, em Recompensas, e +20 por batalha simplificada) e gasta no botão <b>Evoluir Unidade</b>.'
+              : 'Complexa: como no livro. Depois de cada batalha, a tabela de Sobreviventes pode subir ou baixar o treinamento.'}</p>
             <h4 class="un-sec">Treinamento</h4>
             <div class="seg un-seg">${UN_TREINO_ORDEM.map(k=> `<button type="button" class="seg-btn ${u.treino===k?'on':''}" data-treino="${k}" ${dis}>${UN_TREINO[k].nome}</button>`).join('')}</div>
             <p class="un-desc">${escapeHtml(c.treino.desc)} Disciplina básica ${difNome(c.treino.disc)}, ${c.treino.xp} XP para habilidades, custa ${c.treino.poder} de Poder.</p>
@@ -19292,7 +19461,10 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
             </div>
             <p class="un-desc">Cada melhoria custa 1 de Riqueza da casa.</p>
             <label>Equipamento especial</label>
-            <div class="un-esp">${Object.keys(UN_EQUIP_ESPECIAL).map(k=> `<label class="chk-linha" title="${escapeHtml(UN_EQUIP_ESPECIAL[k].txt)}"><input type="checkbox" data-esp="${k}" ${(u.equipEsp||{})[k]?'checked':''} ${dis}> ${UN_EQUIP_ESPECIAL[k].nome} <span class="muted">— ${escapeHtml(UN_EQUIP_ESPECIAL[k].txt)}</span></label>`).join('')}</div>
+            <div class="un-esp">${Object.keys(UN_EQUIP_ESPECIAL).filter(k=> !UN_EQUIP_ESPECIAL[k].naval).map(k=> `<label class="chk-linha" title="${escapeHtml(UN_EQUIP_ESPECIAL[k].txt)}"><input type="checkbox" data-esp="${k}" ${(u.equipEsp||{})[k]?'checked':''} ${dis}> ${UN_EQUIP_ESPECIAL[k].nome} <span class="muted">— ${escapeHtml(UN_EQUIP_ESPECIAL[k].txt)}</span></label>`).join('')}</div>
+            <label>⚓ Equipamento naval ${unTipos(u).includes('navios') ? '' : `<small class="muted">— ${unTipos(u).includes('marinheiros') ? 'marinheiros só usam os de abordagem' : 'exige o tipo Navios de Guerra'}</small>`}</label>
+            <div class="un-esp un-esp-naval">${Object.keys(UN_EQUIP_ESPECIAL).filter(k=> UN_EQUIP_ESPECIAL[k].naval).map(k=>{ const ok = unPodeEquip(u,k); const tem = !!(u.equipEsp||{})[k];
+              return `<label class="chk-linha ${ok?'':'off'}" title="${escapeHtml(UN_EQUIP_ESPECIAL[k].txt)}"><input type="checkbox" data-esp="${k}" ${tem?'checked':''} ${dis} ${!ok && !tem ? 'disabled' : ''}> ${UN_EQUIP_ESPECIAL[k].nome} <span class="muted">— ${escapeHtml(UN_EQUIP_ESPECIAL[k].txt)}</span>${tem && !ok ? ' <span class="un-tag ruim">sem efeito: a unidade não é naval</span>' : ''}</label>`; }).join('')}</div>
           </section>
 
           <section class="un-col">
@@ -19310,11 +19482,22 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
             <details class="un-disc-det"><summary>Como a Disciplina foi calculada</summary><p>${c.discLinhas.map(escapeHtml).join(' · ')} → <b>${difNome(c.disc)}</b> (mínimo Automática 0).</p></details>
             <p class="un-custo">Custo: <b>${c.poder} de Poder</b>${c.riqueza?` · <b>−${c.riqueza} de Riqueza</b> (mercenários)`:''}${c.populacao?` · <b>−2 de População</b> (plebeus)`:''}</p>
 
+            ${unSimplesFicha(u) ? (()=>{ const ev = unEvol(u); const disp = unXpEvolDisp(u);
+              const itens = [];
+              Object.keys(ev.hab).forEach(h=> itens.push(`${HABILIDADE_LABEL[h]} +${ev.hab[h]}`));
+              if(ev.va) itens.push(`VA +${ev.va}`); if(ev.dano) itens.push(`Dano +${ev.dano}`);
+              Object.keys(ev.esp).forEach(k=> UN_EQUIP_ESPECIAL[k] && itens.push(UN_EQUIP_ESPECIAL[k].nome));
+              return `<div class="un-evol">
+                <div class="un-evol-topo"><span>📈 XP de evolução</span><b class="${disp>0?'tem':''}">${disp}</b><small>disponível · recebeu ${u.xpEvol||0}, gastou ${unEvolGasto(u)}</small></div>
+                ${itens.length ? `<div class="un-evol-itens">${itens.map(t=> `<span class="chip on">${escapeHtml(t)}</span>`).join('')}</div>` : '<p class="un-desc" style="margin:.2rem 0;">Nenhuma evolução comprada ainda.</p>'}
+                <div class="login-actions">${ed ? `<button type="button" class="btn primary" data-evoluir>📈 Evoluir Unidade</button>` : ''}
+                  ${session.role==='mestre' ? `<label class="un-xp-mestre" title="O mestre também pode ajustar à mão">XP recebido <input type="number" class="num" data-xpevol value="${u.xpEvol||0}"></label>` : ''}</div>
+              </div>`; })() : ''}
             <h4 class="un-sec">Habilidades <span class="un-xp ${c.xpResta<0?'estourou':''}">XP ${c.xpGasto} / ${c.xpTotal}${c.xpResta<0?` — estourou em ${-c.xpResta}`:` — restam ${c.xpResta}`}</span></h4>
             <p class="un-desc">Toda habilidade começa em 2. Só as habilidades-chave do tipo sobem, a 20 XP por graduação.</p>
-            <div class="un-habs">${habs.map(h=>{ const g = unGrad(u,h); const chave = chaves.includes(h);
+            <div class="un-habs">${habs.map(h=>{ const gb = unGradBase(u,h); const g = unGrad(u,h); const chave = chaves.includes(h);
               return `<div class="un-hab ${chave?'chave':''}"><span>${HABILIDADE_LABEL[h]}${chave?' ★':''}</span>
-                ${ed && chave ? `<button type="button" class="icon-btn" data-hmenos="${h}" ${g<=2?'disabled':''}>−</button>` : ''}<b>${g}</b>${ed && chave ? `<button type="button" class="icon-btn" data-hmais="${h}" ${c.xpResta<20?'disabled':''}>+</button>` : ''}</div>`; }).join('')}</div>
+                ${ed && chave ? `<button type="button" class="icon-btn" data-hmenos="${h}" ${gb<=2?'disabled':''}>−</button>` : ''}<b title="${g>gb?`${gb} da criação + ${g-gb} de evolução`:''}">${g}${g>gb?'<sup>+</sup>':''}</b>${ed && chave ? `<button type="button" class="icon-btn" data-hmais="${h}" ${c.xpResta<20?'disabled':''}>+</button>` : ''}</div>`; }).join('')}</div>
             <p class="un-desc">★ habilidade-chave. As demais habilidades (Conhecimento, Status…) ficam em 2 e quase nunca aparecem numa batalha.</p>
 
             <label>Notas</label>
@@ -19338,6 +19521,12 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           else if(k==='nome'){ const h = box.querySelector('.un-head h3'); if(h && h.firstChild) h.firstChild.textContent = el.value || 'Unidade'; }
         });
       });
+      box.querySelectorAll('[data-modoficha]').forEach(b=> b.addEventListener('click', ()=> mudar(u=> u.modoFicha = b.dataset.modoficha)));
+      const ev1 = box.querySelector('[data-evoluir]'); if(ev1) ev1.addEventListener('click', ()=>{
+        if(salvarTimer){ clearTimeout(salvarTimer); salvarTimer = null; unSalvar(id, local); }
+        abrirEvoluirUnidade(id, local, (novo)=>{ local = novo; render(); });
+      });
+      const xe = box.querySelector('[data-xpevol]'); if(xe) xe.addEventListener('change', ()=> mudar(u=> u.xpEvol = Math.max(0, parseInt(xe.value,10)||0)));
       box.querySelectorAll('[data-treino]').forEach(b=> b.addEventListener('click', ()=> mudar(u=> u.treino = b.dataset.treino)));
       box.querySelectorAll('[data-tipo]').forEach(b=> b.addEventListener('click', ()=> mudar(u=>{
         const k = b.dataset.tipo; const ts2 = unTipos(u);
@@ -19355,8 +19544,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       })));
       box.querySelectorAll('[data-mel]').forEach(el=> el.addEventListener('change', ()=> mudar(u=>{ u.melhor = Object.assign({}, u.melhor); u.melhor[el.dataset.mel] = el.checked; })));
       box.querySelectorAll('[data-esp]').forEach(el=> el.addEventListener('change', ()=> mudar(u=>{ u.equipEsp = Object.assign({}, u.equipEsp); if(el.checked) u.equipEsp[el.dataset.esp] = true; else delete u.equipEsp[el.dataset.esp]; })));
-      box.querySelectorAll('[data-hmais]').forEach(b=> b.addEventListener('click', ()=> mudar(u=>{ u.hab = Object.assign({}, u.hab); u.hab[b.dataset.hmais] = unGrad(u, b.dataset.hmais) + 1; })));
-      box.querySelectorAll('[data-hmenos]').forEach(b=> b.addEventListener('click', ()=> mudar(u=>{ u.hab = Object.assign({}, u.hab); const g = unGrad(u, b.dataset.hmenos) - 1; if(g<=2) delete u.hab[b.dataset.hmenos]; else u.hab[b.dataset.hmenos] = g; })));
+      box.querySelectorAll('[data-hmais]').forEach(b=> b.addEventListener('click', ()=> mudar(u=>{ u.hab = Object.assign({}, u.hab); u.hab[b.dataset.hmais] = unGradBase(u, b.dataset.hmais) + 1; })));
+      box.querySelectorAll('[data-hmenos]').forEach(b=> b.addEventListener('click', ()=> mudar(u=>{ u.hab = Object.assign({}, u.hab); const g = unGradBase(u, b.dataset.hmenos) - 1; if(g<=2) delete u.hab[b.dataset.hmenos]; else u.hab[b.dataset.hmenos] = g; })));
       const rv = box.querySelector('[data-reviver]'); if(rv) rv.addEventListener('click', ()=> mudar(u=>{ delete u.destruida; }));
       const ex = box.querySelector('[data-excluir]'); if(ex) ex.addEventListener('click', ()=>{
         if(!confirm(`Excluir a unidade "${local.nome||'sem nome'}"? Isso não pode ser desfeito (a não ser com Ctrl+Z logo em seguida).`)) return;
@@ -19394,7 +19583,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
   function gLado(k){ return ((G().lados||{})[k]) || {}; }
   function gLadoNome(k){ return gLado(k).nome || (k==='a' ? 'Atacantes' : 'Defensores'); }
   function gLadoCor(k){ return gLado(k).cor || (k==='a' ? '#b3402e' : '#2e6db3'); }
-  function gNaBatalha(){ return Object.keys(G().part||{}).filter(uid=> unidadesCache[uid]); }
+  function gNaBatalha(){ return Object.keys(G().part||{}).filter(uid=> unidadesCache[uid] && !(G().part[uid]||{}).dragao); }
   const G_ATIVA = (p)=> p && !['dest','rendida','fora'].includes(p.status||'org');
   const G_STATUS = {
     org:{nome:'Organizada', cls:'ok'}, desorg:{nome:'Desorganizada', cls:'aviso'}, deb:{nome:'Debandada', cls:'ruim'},
@@ -19458,6 +19647,35 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     neveLeve:{nome:'Neve leve (−2 em Luta e Pontaria)', mod:-2}, nevePesada:{nome:'Neve pesada (−2 e conta como escuro)', mod:-2, escuro:true}
   };
   const G_VISIB = { clara:{nome:'Boa visibilidade', luta:0, pont:0}, pouca:{nome:'Pouca luz (−1D; Pontaria −2D)', luta:1, pont:2}, escuro:{nome:'Escuro (−2D; Pontaria −4D)', luta:2, pont:4} };
+  /* porte do conflito → dado de reputação do comandante vencedor (+2 fixo) */
+  const G_PORTES = {
+    menor:{nome:'Conflito menor', dado:4, tipoRep:'menor'},
+    medio:{nome:'Conflito médio', dado:6, tipoRep:'comum'},
+    maior:{nome:'Conflito maior', dado:8, tipoRep:'maior'}
+  };
+  function gPorte(){ return G_PORTES[G().porte] || G_PORTES.medio; }
+  function gSimples(){ return G().modo==='simples'; }
+  function gCriada(){ return !!G().ativa; }
+  function gOrdensDisponiveis(){ return gSimples() ? G_ORDENS.filter(o=> o.g==='Ordens básicas') : G_ORDENS; }
+  function gFormacaoDe(p){ p = p || {}; return G_FORMACOES[p.status==='deb' ? 'turba' : (gSimples() ? '' : (p.formacao||''))] || G_FORMACOES['']; }
+  function gHeroiDe(p){ return (!gSimples() && p && p.heroi && fichasCache[p.heroi]) ? p.heroi : null; }
+  /* dragões em campo: entram em part com dragao:true, a chave é o id da ficha do dragão */
+  function gEhDragao(id){ const p = gPart(id); return !!(p && p.dragao && fichasCache[id]); }
+  function gDragoesNaBatalha(){ return Object.keys(G().part||{}).filter(k=> gEhDragao(k)); }
+  function gPodeDragao(fid){
+    const d = fichasCache[fid]; if(!d) return false;
+    if(session.role==='mestre' || d.ownerName===session.playerName) return true;
+    const cav = dragaoCavaleiroId(d); return !!(cav && fichasCache[cav] && fichasCache[cav].ownerName===session.playerName);
+  }
+  function gDragaoInfo(fid){ return bmVidaInfo({fichaId: fid}) || {at:0, max:0, pc:0, def:0}; }
+  /* unidades só alcançam dragões conforme a altitude: Chão = tudo; Baixa = Pontaria; Alta = nada */
+  function gAlcanceContraDragao(fid, tipo, uid){
+    const alt = (fichasCache[fid]||{}).altitude || 'chao';
+    if(alt==='chao') return true;
+    if(alt==='baixa') return tipo==='pont';
+    /* altitude Alta: só escorpiões (de convés) alcançam */
+    return tipo==='pont' && !!(uid && unidadesCache[uid] && unEspTem(unidadesCache[uid], 'alcanceAlta'));
+  }
   const G_COBERTURA = [[0,'Nenhuma'],[1,'+1 vila pequena / fortificação temporária'],[2,'+2 floresta esparsa, ruína, vila grande, cidade pequena'],[3,'+3 torre'],[4,'+4 salão'],[5,'+5 floresta densa, muralha, cidade grande'],[6,'+6 castelo pequeno'],[8,'+8 castelo'],[12,'+12 castelo superior']];
 
   /* comandantes: ordens por rodada = Guerra do comandante + 1 por subcomandante */
@@ -19488,9 +19706,9 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const linhas = [`Disciplina da unidade ${c.disc}`];
     let d = c.disc;
     if(p.desorg){ d += 3*p.desorg; linhas.push(`desorganizada ×${p.desorg}: +${3*p.desorg}`); }
-    const F = G_FORMACOES[p.status==='deb' ? 'turba' : (p.formacao||'')];
+    const F = gFormacaoDe(p);
     if(F && F.disc){ d += F.disc; linhas.push(`formação ${F.nome}: +${F.disc}`); }
-    if(p.heroi && fichasCache[p.heroi]){ d -= 3; linhas.push(`${fichasCache[p.heroi].nome||'herói'} dentro da unidade: −3`); }
+    if(gHeroiDe(p)){ d -= 3; linhas.push(`${fichasCache[p.heroi].nome||'herói'} dentro da unidade: −3`); }
     if(p.sup && p.sup.rodada===gRodada()){ d += p.sup.mod; linhas.push(`sob fogo de supressão: +${p.sup.mod}`); }
     const n = gOrdensNaUnidade(p);
     if(n){ d += 3*n; linhas.push(`${n} ordem(ns) já dada(s) a ela nesta rodada: +${3*n}`); }
@@ -19502,13 +19720,13 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const u = unidadesCache[uid]; const p = gPart(uid) || {}; const c = unCalc(u);
     let d = (p.def && p.def.rodada===gRodada()) ? p.def.valor : c.defesa;
     const linhas = [(p.def && p.def.rodada===gRodada()) ? `ordem Defesa: ${p.def.valor}` : `Defesa ${c.defesa}`];
-    const F = G_FORMACOES[p.status==='deb' ? 'turba' : (p.formacao||'')] || {};
+    const F = gFormacaoDe(p);
     const fm = (F.defAll||0) + (tipo==='luta' ? (F.defLuta||0) : (F.defPont||0));
     if(fm){ d += fm; linhas.push(`formação ${F.nome}: ${fm>0?'+':''}${fm}`); }
-    const esp = u.equipEsp || {};
-    Object.keys(esp).forEach(k=>{ const E = UN_EQUIP_ESPECIAL[k]; if(!E) return; const m = (E.defAll||0) + (tipo==='pont' ? (E.defPont||0) : 0); if(m){ d += m; linhas.push(`${E.nome}: +${m}`); } });
+    const esp = unEquipEsp(u);
+    Object.keys(esp).forEach(k=>{ const E = UN_EQUIP_ESPECIAL[k]; if(!E) return; const m = (E.defAll||0) + (tipo==='pont' ? (E.defPont||0) : (E.defLuta||0)); if(m){ d += m; linhas.push(`${E.nome}: +${m}`); } });
     if(p.explor && p.explor===gRodada()){ d += 2; linhas.push('ataque exploratório: +2'); }
-    if(p.cobertura){ d += p.cobertura; linhas.push(`cobertura: +${p.cobertura}`); }
+    if(p.cobertura && !gSimples()){ d += p.cobertura; linhas.push(`cobertura: +${p.cobertura}`); }
     return {d: Math.max(0, d), linhas};
   }
   function gSaudeAtual(uid){ const u = unidadesCache[uid]; const p = gPart(uid) || {}; const c = unCalc(u); return {at: Math.max(0, c.saude - (p.dano||0)), max: c.saude}; }
@@ -19535,15 +19753,17 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
   }
   /* rola um ataque de unidade contra unidade */
   function gResolverAtaque(uid, alvoId, tipo, o){
-    const u = unidadesCache[uid], a = unidadesCache[alvoId]; const p = gPart(uid)||{};
-    const c = unCalc(u), ca = unCalc(a);
+    const u = unidadesCache[uid]; const p = gPart(uid)||{};
+    const a = o.alvoDragao ? {nome: (fichasCache[alvoId]||{}).nome} : unidadesCache[alvoId];
+    const c = unCalc(u), ca = o.alvoDragao ? {va:0} : unCalc(a);
     const hab = tipo==='luta' ? 'luta' : 'pontaria';
-    const F = G_FORMACOES[p.formacao||''] || {};
-    const campo = G().campo || {};
+    const F = gFormacaoDe(p);
+    const campo = gSimples() ? {} : (G().campo || {});
     const vis = G_VISIB[(G_CLIMA[campo.clima]||{}).escuro ? 'escuro' : (campo.visib||'clara')] || G_VISIB.clara;
     let grad = unGrad(u, hab) + (o.maisD||0);
     const linhas = [`${HABILIDADE_LABEL[hab]} ${unGrad(u,hab)}`];
-    if(p.heroi && fichasCache[p.heroi]){ grad += 1; linhas.push(`+1D ${fichasCache[p.heroi].nome||'herói'} na unidade`); }
+    if(o.contraIndividuo){ grad += 2; linhas.push('+2D unidade contra um alvo individual'); }
+    if(gHeroiDe(p)){ grad += 1; linhas.push(`+1D ${fichasCache[p.heroi].nome||'herói'} na unidade`); }
     if(o.maisD) linhas.push(`+${o.maisD}D da ordem`);
     if(o.ordem && o.ordem.k==='carga' && F.cargaD){ grad += F.cargaD; linhas.push('+1D formação Cunha'); }
     let pen = (p.desorg||0) + (o.penD||0);
@@ -19553,28 +19773,76 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const vp = tipo==='luta' ? vis.luta : vis.pont;
     if(vp){ pen += vp; linhas.push(`−${vp}D visibilidade`); }
     if(o.extraD){ if(o.extraD>0) grad += o.extraD; else pen += -o.extraD; linhas.push(`${o.extraD>0?'+':''}${o.extraD}D ajuste (flanco, retaguarda…)`); }
-    const bonus = Math.max(0, Math.min(o.bonusB||0, grad));
-    if(bonus) linhas.push(`+${bonus}B terreno/elevação`);
+    /* equipamento naval contra navios */
+    const alvoNaval = !o.alvoDragao && !!(ca && ca.naval);
+    let navB = 0;
+    if(alvoNaval && tipo==='luta'){ const nd = unEspSoma(u, 'vsNavalLutaD'); if(nd){ grad += nd; linhas.push(`+${nd}D ganchos de abordagem`); } }
+    if(alvoNaval && tipo!=='luta'){ navB = unEspSoma(u, 'vsNavalPontB'); if(navB) linhas.push(`+${navB}B castelos de proa e popa`); }
+    const bonus = Math.max(0, Math.min((o.bonusB||0) + navB, grad));
+    if(bonus && bonus>navB) linhas.push(`+${bonus-navB}B terreno/elevação`);
     const mod = (G_CLIMA[campo.clima]||{}).mod || 0;
     if(mod) linhas.push(`${mod} clima`);
     const r = rollDiceCore(grad, bonus, pen, mod);
-    const D = gDefesa(alvoId, tipo==='luta' ? 'luta' : 'pont');
+    const D = o.alvoDragao ? {d: gDragaoInfo(alvoId).def||0, linhas:['Defesa do dragão']} : gDefesa(alvoId, tipo==='luta' ? 'luta' : 'pont');
     const graus = grausDeSucesso(r.total, D.d);
     let base = (tipo==='luta' ? c.danoLuta : (c.danoPont||0)) + (o.dmg||0);
+    if(alvoNaval && tipo!=='luta'){ const nb = unEspSoma(u, 'vsNavalDanoPont'); if(nb){ base += nb; linhas.push(`+${nb} dano: catapultas contra navio`); } }
+    if(alvoNaval && o.ordem && o.ordem.k==='carga'){ const nb = unEspSoma(u, 'cargaNavalDano'); if(nb){ base += nb; linhas.push(`+${nb} dano: esporão`); } }
     if(o.dobro) base *= 2;
     let bruto = 0;
     if(graus){ bruto = o.semMult ? base : base*graus; if(o.minGraus && graus < o.minGraus) bruto = 0; }
-    const dano = Math.max(0, bruto - ca.va);
-    return {r, linhas, def: D.d, defLinhas: D.linhas, graus, base, bruto, va: ca.va, dano, critica: r.total <= D.d - 5 && !graus, hab, grad, pen, bonus, mod};
+    let va = o.alvoDragao ? 0 : ca.va;
+    if(alvoNaval && tipo!=='luta' && unEspTem(u, 'vsNavalMeioVA')){ va = Math.floor(va/2); linhas.push('potes de fogo: metade do VA do navio'); }
+    const dano = Math.max(0, bruto - va);
+    return {r, linhas, def: D.d, defLinhas: D.linhas, graus, base, bruto, va, dano, critica: r.total <= D.d - 5 && !graus, hab, grad, pen, bonus, mod, alvoDragao: !!o.alvoDragao};
   }
 
+  /* ---------- criar a batalha: o mestre escolhe as regras e o porte do conflito ---------- */
+  function renderGuerraCriar(wrap){
+    const g = G(); const mestre = session.role==='mestre';
+    wrap.innerHTML = `
+      <div id="combateLayout" class="painel-duplo g-layout">
+        <div id="combateListaCol" class="painel-lista">
+          ${torneioModoSwitchHtml()}
+          ${mestre ? `<div class="panel-box g-criar">
+            <h3>🏴 Nova batalha</h3>
+            <label>Nome</label><input type="text" data-gc-nome placeholder="ex: Batalha do Vau Rubi">
+            <label>Regras</label>
+            <div class="g-opcoes">
+              <label class="g-op"><input type="radio" name="gcModo" value="completa" checked><span><b>Guerra</b><small>Capítulo 10 inteiro: ordens avançadas, formações, ângulo frontal, terreno, clima, fortificações e cerco.</small></span></label>
+              <label class="g-op"><input type="radio" name="gcModo" value="simples"><span><b>Guerra Simplificada</b><small>Só o essencial: ordens básicas, dano e moral. Heróis só abdicam do comando ou atacam unidades.</small></span></label>
+            </div>
+            <label>Porte do conflito</label>
+            <div class="g-opcoes">${Object.keys(G_PORTES).map(k=> `<label class="g-op"><input type="radio" name="gcPorte" value="${k}" ${k==='medio'?'checked':''}><span><b>${G_PORTES[k].nome}</b><small>O comandante vencedor ganha 1d${G_PORTES[k].dado} + 2 de reputação.</small></span></label>`).join('')}</div>
+            <button type="button" class="btn primary" data-gcriar style="width:100%;margin-top:.8rem;">⚔ Criar batalha</button>
+          </div>` : `<div class="panel-box"><h3>🏴 Guerra</h3><p class="muted" style="margin:0;">O mestre ainda não abriu uma batalha. Enquanto isso, prepare suas unidades na aba <b>Fichas</b> (botão <b>+ Unidade</b>).</p></div>`}
+        </div>
+        <div id="combateFichaCol" class="painel-detalhe"><div class="vazio">Quando a batalha for criada, as unidades e os dragões aparecem aqui.</div></div>
+      </div>`;
+    bmPosicionar();
+    torneioWireModo(wrap);
+    const b = wrap.querySelector('[data-gcriar]');
+    if(b) b.addEventListener('click', ()=>{
+      const nome = wrap.querySelector('[data-gc-nome]').value.trim() || 'Batalha';
+      const modo = (wrap.querySelector('input[name=gcModo]:checked')||{}).value || 'completa';
+      const porte = (wrap.querySelector('input[name=gcPorte]:checked')||{}).value || 'medio';
+      guerraSel = null;
+      guerraRef().set({ativa:true, nome, modo, porte, rodada:1, criadoEm: Date.now(),
+        lados:{a:{nome:gLadoNome('a'), cor:gLadoCor('a')}, b:{nome:gLadoNome('b'), cor:gLadoCor('b')}}, part:{}, campo:{},
+        log: guerraLogTxt(`Começa a batalha "${nome}" (${modo==='simples'?'Guerra Simplificada':'Guerra'}, ${G_PORTES[porte].nome.toLowerCase()}).`, {rodada:1})})
+        .catch(err=> toast('Erro: ' + err.message));
+    });
+  }
   /* ---------- tela do modo Guerra ---------- */
   function renderGuerraTab(){
     const wrap = document.getElementById('iniciativaWrap'); if(!wrap) return;
     bmAgendar();
     const g = G(); const mestre = session.role==='mestre';
+    if(!gCriada()){ renderGuerraCriar(wrap); return; }
     const naBatalha = gNaBatalha();
-    if(guerraSel && !naBatalha.includes(guerraSel)) guerraSel = null;
+    const dragoes = gDragoesNaBatalha();
+    const simples = gSimples();
+    if(guerraSel && !naBatalha.includes(guerraSel) && !dragoes.includes(guerraSel)) guerraSel = null;
     if(!guerraSel && naBatalha.length){
       const minha = naBatalha.find(uid=> unidadesCache[uid].ownerName===session.playerName);
       guerraSel = minha || (mestre ? naBatalha[0] : null);
@@ -19602,12 +19870,15 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           <span>Iniciativa: <b>${ini===null ? '—' : ini}</b>${cf && gPodeComandar(k) ? ` <button type="button" class="btn btn-mini" data-ini="${k}">🎲 Rolar</button>` : ''}</span>
           <span>Ordens: <b>${gOrdensUsadas(k)}</b> / ${cf ? gOrdensTotais(k) : 1}</span>
         </div>
-        <div class="g-unidades">${uids.map(uid=> gUnidadeLinhaHtml(uid)).join('') || '<div class="campanhas-empty-hint">Nenhuma unidade deste lado.</div>'}</div>
+        <div class="g-unidades">${uids.map(uid=> gUnidadeLinhaHtml(uid)).join('') || '<div class="campanhas-empty-hint">Nenhuma unidade deste lado.</div>'}
+          ${dragoes.filter(fid=> gPart(fid).lado===k).map(gDragaoLinhaHtml).join('')}</div>
       </div>`;
     };
     /* unidades que a pessoa pode pôr em campo */
     const disponiveis = Object.keys(unidadesCache).filter(uid=> !unidadesCache[uid].destruida && !gPart(uid) && (mestre || unidadesCache[uid].ownerName===session.playerName))
       .sort((a,b)=> (unidadesCache[a].nome||'').localeCompare(unidadesCache[b].nome||''));
+    const dragoesDisp = Object.keys(fichasCache).filter(fid=> fichasCache[fid].tipo==='dragao' && !gPart(fid) && gPodeDragao(fid))
+      .sort((a,b)=> (fichasCache[a].nome||'').localeCompare(fichasCache[b].nome||''));
     const campo = g.campo || {};
     const ordenaIni = ['a','b'].filter(k=> gLado(k).ini && gLado(k).ini.rodada===rodada).sort((x,y)=> gLado(y).ini.total - gLado(x).ini.total);
     const logIds = Object.keys(g.log||{}).sort((a,b)=> (g.log[b].t||0) - (g.log[a].t||0)).slice(0, 40);
@@ -19618,15 +19889,18 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           ${torneioModoSwitchHtml()}
           <div class="panel-box g-topo">
             <h3>🏴 ${mestre ? `<input type="text" class="g-nome" data-gnome value="${escapeHtml(g.nome||'Batalha')}">` : escapeHtml(g.nome||'Batalha')}</h3>
+            <div class="g-modo-linha">${mestre
+              ? `<select data-gmodo><option value="completa" ${!simples?'selected':''}>Guerra (regras completas)</option><option value="simples" ${simples?'selected':''}>Guerra Simplificada</option></select><select data-gporte>${Object.keys(G_PORTES).map(k=> `<option value="${k}" ${gPorte()===G_PORTES[k]?'selected':''}>${G_PORTES[k].nome} (1d${G_PORTES[k].dado}+2)</option>`).join('')}</select>`
+              : `<span class="un-tag">${simples?'Guerra Simplificada':'Guerra'}</span><span class="un-tag">${gPorte().nome} · 1d${gPorte().dado}+2 de reputação</span>`}</div>
             <div class="g-rodada">
               <span>Rodada de batalha <b>${rodada}</b> <small class="muted">(1 minuto · 10 rodadas de combate)</small></span>
               ${ordenaIni.length ? `<span>Ordem: ${ordenaIni.map(k=> `<b style="color:${escapeHtml(gLadoCor(k))}">${escapeHtml(gLadoNome(k))}</b>`).join(' → ')}</span>` : ''}
             </div>
             <div class="login-actions" style="flex-wrap:wrap;">
-              <button type="button" class="btn" data-gguia>📖 Guia da Guerra</button>
-              ${mestre ? `<button type="button" class="btn primary" data-gprox>▶ Próxima rodada</button><button type="button" class="btn ghost" data-gfim ${naBatalha.length?'':'disabled'}>🏁 Encerrar batalha</button>` : ''}
+              <button type="button" class="btn" data-gguia>📖 Guia da Guerra${simples?' Simplificada':''}</button>
+              ${mestre ? `<button type="button" class="btn primary" data-gprox>▶ Próxima rodada</button><button type="button" class="btn ghost" data-gfim>🏁 Encerrar batalha</button>` : ''}
             </div>
-            <details class="g-campo" ${mestre && !naBatalha.length ? 'open' : ''}>
+            ${simples ? '' : `<details class="g-campo" ${mestre && !naBatalha.length ? 'open' : ''}>
               <summary>🗺 Campo de batalha — ${escapeHtml((G_CLIMA[campo.clima]||G_CLIMA.limpo).nome)} · ${escapeHtml((G_VISIB[campo.visib]||G_VISIB.clara).nome)}</summary>
               <div class="field-row">
                 <div><label>Clima</label><select data-campo="clima" ${mestre?'':'disabled'}>${Object.keys(G_CLIMA).map(k=> `<option value="${k}" ${(campo.clima||'limpo')===k?'selected':''}>${G_CLIMA[k].nome}</option>`).join('')}</select></div>
@@ -19635,12 +19909,12 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
               <label>Terreno e observações</label>
               <textarea data-campo="terreno" ${mestre?'':'disabled'} placeholder="ex: colina a leste (+1B para quem está em cima), rio raso no meio (movimento lento), floresta esparsa ao sul (cobertura +2)">${escapeHtml(campo.terreno||'')}</textarea>
               <p class="un-desc">Clima e visibilidade entram sozinhos nos ataques. Terreno: use a cobertura de cada unidade e os dados de bônus no ataque. Veja Terreno no Guia da Guerra.</p>
-            </details>
+            </details>`}
           </div>
-          ${disponiveis.length ? `<div class="panel-box">
-            <h3>➕ Levar unidade ao campo</h3>
+          ${disponiveis.length || dragoesDisp.length ? `<div class="panel-box">
+            <h3>➕ Levar ao campo</h3>
             <div class="field-row">
-              <div><label>Unidade</label><select data-gadd>${disponiveis.map(uid=> `<option value="${uid}">${escapeHtml(unidadesCache[uid].nome||'Unidade')}${mestre && unidadesCache[uid].ownerName!==session.playerName?` (${escapeHtml(unidadesCache[uid].ownerName||'')})`:''}</option>`).join('')}</select></div>
+              <div><label>Unidade ou dragão</label><select data-gadd>${disponiveis.length ? `<optgroup label="Unidades">${disponiveis.map(uid=> `<option value="${uid}">${escapeHtml(unidadesCache[uid].nome||'Unidade')}${mestre && unidadesCache[uid].ownerName!==session.playerName?` (${escapeHtml(unidadesCache[uid].ownerName||'')})`:''}</option>`).join('')}</optgroup>` : ''}${dragoesDisp.length ? `<optgroup label="Dragões">${dragoesDisp.map(fid=> `<option value="dr:${fid}">🐉 ${escapeHtml(fichasCache[fid].nome||'Dragão')}</option>`).join('')}</optgroup>` : ''}</select></div>
               <div><label>Lado</label><select data-gaddlado><option value="a">${escapeHtml(gLadoNome('a'))}</option><option value="b">${escapeHtml(gLadoNome('b'))}</option></select></div>
             </div>
             <button type="button" class="btn primary" data-gaddok style="width:100%;margin-top:.5rem;">Levar ao campo</button>
@@ -19652,7 +19926,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
             <div class="g-log">${logIds.map(id=>{ const e = g.log[id]; return `<div class="g-log-item"><span>${new Date(e.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}${e.rodada?` · R${e.rodada}`:''}</span>${escapeHtml(e.txt)}</div>`; }).join('') || '<div class="campanhas-empty-hint">Nada aconteceu ainda.</div>'}</div>
           </div>
         </div>
-        <div id="combateFichaCol" class="painel-detalhe">${guerraSel ? gDetalheHtml(guerraSel) : `<div class="vazio">Leve unidades ao campo e clique numa delas para ver os detalhes e dar ordens.</div>`}</div>
+        <div id="combateFichaCol" class="painel-detalhe">${guerraSel ? gDetalheHtml(guerraSel) : `<div class="vazio">Leve unidades (ou dragões) ao campo e clique num deles para ver os detalhes e agir.</div>`}</div>
       </div>`;
     bmPosicionar();
     { const cc = document.getElementById('combateFichaCol'); if(cc && rolCol) cc.scrollTop = rolCol;
@@ -19681,12 +19955,14 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     </div>`;
   }
   function gDetalheHtml(uid){
+    if(gEhDragao(uid)) return gDetalheDragaoHtml(uid);
     const u = unidadesCache[uid]; const p = gPart(uid) || {}; const c = unCalc(u);
     const pode = gPodeMexerUnidade(uid); const mestre = session.role==='mestre';
     const s = gSaudeAtual(uid); const st = G_STATUS[p.status||'org'];
     const D = gDisciplina(uid); const DL = gDefesa(uid,'luta'), DP = gDefesa(uid,'pont');
-    const F = G_FORMACOES[p.status==='deb' ? 'turba' : (p.formacao||'')] || G_FORMACOES[''];
+    const F = gFormacaoDe(p);
     const O = p.ordem ? gOrdem(p.ordem) : null;
+    const simples = gSimples();
     const herois = Object.keys(gLado(p.lado).herois||{}).filter(h=> fichasCache[h]);
     const comandantes = gComandantesDe(p.lado);
     const candidatosHeroi = Array.from(new Set(herois.concat(comandantes.map(x=> x.id)).concat(p.heroi && fichasCache[p.heroi] ? [p.heroi] : [])));
@@ -19707,12 +19983,12 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         <div class="un-stat"><span>Movimento</span><b>${c.mov} m</b><small>${c.corrida?`correndo ${c.corrida} m`:'não corre'}</small></div>
         <div class="un-stat"><span>Dano</span><b>${c.danoLuta}${c.danoPont!==null?` / ${c.danoPont}`:''}</b><small>Luta${c.danoPont!==null?' / Pontaria':''}</small></div>
       </div>
-      <p class="un-desc">Ordem atual: <b>${O ? escapeHtml(O.nome) : 'nenhuma (unidade ainda não ativada)'}</b>${O && O.txt ? ` — ${escapeHtml(O.txt)}` : ''}<br>Formação: <b>${escapeHtml(F.nome)}</b>${F.txt?` — ${escapeHtml(F.txt)}`:''}</p>
+      <p class="un-desc">Ordem atual: <b>${O ? escapeHtml(O.nome) : 'nenhuma (unidade ainda não ativada)'}</b>${O && O.txt ? ` — ${escapeHtml(O.txt)}` : ''}${simples && !F.txt ? '' : `<br>Formação: <b>${escapeHtml(F.nome)}</b>${F.txt?` — ${escapeHtml(F.txt)}`:''}`}</p>
       ${pode && ativa ? `<div class="login-actions g-acoes">
         <button type="button" class="btn primary" data-gordem="${uid}">📣 Dar ordem</button>
         <button type="button" class="btn" data-gcont="${uid}" title="Passo Nove: a unidade repete a última ordem de ataque sem novo teste de Guerra">⚔ Ataque (ordem contínua)</button>
       </div>` : ''}
-      ${pode ? `<div class="field-row g-ajustes">
+      ${pode && !simples ? `<div class="field-row g-ajustes">
         <div><label>⭐ Personagem dentro</label><select data-gheroi="${uid}"><option value="">— ninguém —</option>${candidatosHeroi.map(h=> `<option value="${h}" ${p.heroi===h?'selected':''}>${escapeHtml(fichasCache[h].nome||'')}</option>`).join('')}</select></div>
         <div><label>Cobertura / fortificação</label><select data-gcob="${uid}">${G_COBERTURA.map(([v,t])=> `<option value="${v}" ${(p.cobertura||0)===v?'selected':''}>${escapeHtml(t)}</option>`).join('')}</select></div>
       </div>
@@ -19720,14 +19996,14 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       ${mestre ? `<details class="g-mestre"><summary>🛠 Ajustes do mestre</summary>
         <div class="field-row">
           <div><label>Situação</label><select data-gstatus="${uid}">${Object.keys(G_STATUS).map(k=> `<option value="${k}" ${(p.status||'org')===k?'selected':''}>${G_STATUS[k].nome}</option>`).join('')}</select></div>
-          <div><label>Formação</label><select data-gform="${uid}">${Object.keys(G_FORMACOES).map(k=> `<option value="${k}" ${(p.formacao||'')===k?'selected':''}>${G_FORMACOES[k].nome}</option>`).join('')}</select></div>
+          ${simples ? '' : `<div><label>Formação</label><select data-gform="${uid}">${Object.keys(G_FORMACOES).map(k=> `<option value="${k}" ${(p.formacao||'')===k?'selected':''}>${G_FORMACOES[k].nome}</option>`).join('')}</select></div>`}
           <div><label>Desorganizações</label><input type="number" min="0" class="num" data-gdesorg="${uid}" value="${p.desorg||0}"></div>
         </div>
         <div class="field-row">
           <div><label>Dano / curar</label><input type="number" class="num" data-gdanoval="${uid}" value="1"></div>
           <div style="display:flex;gap:.4rem;align-items:flex-end;"><button type="button" class="btn" data-gdano="${uid}">🩸 Causar dano</button><button type="button" class="btn" data-gcura="${uid}">✚ Curar</button></div>
         </div>
-        <label class="chk-linha"><input type="checkbox" data-gesc="${uid}" ${p.escondida?'checked':''}> 🫥 Escondida (Emboscada; +1D no primeiro ataque se não for descoberta)</label>
+        ${simples ? '' : `<label class="chk-linha"><input type="checkbox" data-gesc="${uid}" ${p.escondida?'checked':''}> 🫥 Escondida (Emboscada; +1D no primeiro ataque se não for descoberta)</label>`}
       </details>` : ''}
       <div class="login-actions">
         <button type="button" class="btn ghost" data-abrirunidade="${uid}">📄 Ficha da unidade</button>
@@ -19735,10 +20011,55 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       </div>
     </div>`;
   }
+  function gDragaoLinhaHtml(fid){
+    const d = fichasCache[fid]; const p = gPart(fid)||{}; const v = gDragaoInfo(fid);
+    const cav = dragaoCavaleiroId(d);
+    const veNum = session.role==='mestre' || gPodeDragao(fid) || gPodeComandar(p.lado);
+    return `<div class="g-un g-dragao ${guerraSel===fid?'sel':''} ${v.at<=0?'morto':''}" data-gsel="${fid}" style="--un-cor:#5b1d1d">
+      <span class="g-un-brasao">🐉</span>
+      <span class="g-un-corpo">
+        <span class="g-un-nome">${escapeHtml(d.nome||'Dragão')} <small class="muted">Dragão ${escapeHtml(d.idade||'')}${cav && fichasCache[cav] ? ` · montado por ${escapeHtml(primeiroNome(fichasCache[cav].nome||''))}` : ''}</small></span>
+        <span class="g-un-vida"><i style="width:${v.pc}%"></i></span>
+        <span class="g-un-info">Altitude ${escapeHtml(dragaoAltitudeNome(d.altitude))}${veNum ? ` · Saúde ${v.at}/${v.max} · Def ${v.def}` : ''}</span>
+      </span>
+    </div>`;
+  }
+  function gDetalheDragaoHtml(fid){
+    const d = fichasCache[fid]; const p = gPart(fid)||{}; const v = gDragaoInfo(fid);
+    const pode = gPodeDragao(fid); const cav = dragaoCavaleiroId(d);
+    const alt = d.altitude || 'chao';
+    let va = 0; try{ va = vaFicha(d); }catch(e){}
+    return `<div class="panel-box g-det" style="--un-cor:#5b1d1d">
+      <div class="g-det-topo">
+        <div class="un-brasao-grande">🐉</div>
+        <div class="g-det-titulo"><h3>${escapeHtml(d.nome||'Dragão')}</h3>
+          <div class="muted">Dragão ${escapeHtml(d.idade||'')} · de ${escapeHtml(d.ownerName||'?')}${cav && fichasCache[cav] ? ` · cavaleiro ${escapeHtml(fichasCache[cav].nome||'')}` : ' · sem cavaleiro'} · lado <b style="color:${escapeHtml(gLadoCor(p.lado))}">${escapeHtml(gLadoNome(p.lado))}</b></div></div>
+      </div>
+      <div class="g-vida-grande"><i style="width:${v.pc}%"></i><span>Saúde ${v.at} / ${v.max}</span></div>
+      <div class="un-derivados g-stats">
+        <div class="un-stat grande"><span>Defesa</span><b>${v.def}</b></div>
+        <div class="un-stat grande"><span>VA</span><b>${va}</b><small>+${resFogoDragao(d)} contra fogo</small></div>
+        <div class="un-stat grande"><span>Altitude</span><b style="font-size:1.1rem">${escapeHtml(dragaoAltitudeNome(alt))}</b></div>
+      </div>
+      <p class="un-desc">O dragão age na fase dos heróis, sem precisar de ordem, e ataca <b>unidades inteiras</b>: rola contra a Defesa da unidade e o dano sai da Saúde dela (a Baforada usa só metade do VA da unidade). As unidades atacam o dragão com +2D, mas só o alcançam conforme a altitude — Chão: Luta e Pontaria; Baixa: só Pontaria; Alta: nenhuma.</p>
+      ${pode ? `<div class="field-row g-ajustes"><div><label>Altitude</label><select data-galt="${fid}">${DRAGAO_ALTITUDES.map(a=> `<option value="${a.k}" ${alt===a.k?'selected':''}>${a.nome}</option>`).join('')}</select></div></div>
+      <div class="login-actions g-acoes"><button type="button" class="btn primary" data-gdrat="${fid}" ${v.at<=0?'disabled':''}>🔥 Atacar unidade</button></div>` : ''}
+      <div class="login-actions">
+        <button type="button" class="btn ghost" data-gficha="${fid}">📄 Ficha do dragão</button>
+        ${pode ? `<button type="button" class="btn ghost" data-gtirar="${fid}">Tirar do campo</button>` : ''}
+      </div>
+    </div>`;
+  }
+  function gNomeParticipante(id){ return gEhDragao(id) ? (fichasCache[id].nome||'Dragão') : ((unidadesCache[id]||{}).nome||'Unidade'); }
   function gWire(wrap){
     const q = (s, fn)=> wrap.querySelectorAll(s).forEach(fn);
     q('[data-gsel]', el=> el.addEventListener('click', ()=>{ guerraSel = el.dataset.gsel; renderGuerraTab(); }));
-    q('[data-gguia]', el=> el.addEventListener('click', ()=> abrirGuia('guerra')));
+    q('[data-gguia]', el=> el.addEventListener('click', ()=> abrirGuia(gSimples() ? 'guerraSimples' : 'guerra')));
+    q('[data-gmodo]', el=> el.addEventListener('change', ()=> guerraSalvar({modo: el.value, log: guerraLogTxt(`O mestre muda as regras para ${el.value==='simples'?'Guerra Simplificada':'Guerra (completa)'}.`, {rodada:gRodada()})})));
+    q('[data-gporte]', el=> el.addEventListener('change', ()=> guerraSalvar({porte: el.value})));
+    q('[data-galt]', el=> el.addEventListener('change', ()=>{ const fid = el.dataset.galt; dragaoSalvar(fid, d=> d.altitude = el.value); guerraSalvar({log: guerraLogTxt(`🐉 ${fichasCache[fid].nome} vai para a altitude ${dragaoAltitudeNome(el.value)}.`, {rodada:gRodada()})}); }));
+    q('[data-gdrat]', el=> el.addEventListener('click', ()=> abrirAtaqueDragao(el.dataset.gdrat)));
+    q('[data-gficha]', el=> el.addEventListener('click', ()=>{ switchTab('fichas'); openEditor(el.dataset.gficha); }));
     q('[data-gnome]', el=> el.addEventListener('change', ()=> guerraSalvar({nome: el.value})));
     q('[data-ladonome]', el=> el.addEventListener('change', ()=> guerraSalvar({lados:{[el.dataset.ladonome]:{nome: el.value}}})));
     q('[data-ladocor]', el=> el.addEventListener('change', ()=> guerraSalvar({lados:{[el.dataset.ladocor]:{cor: el.value}}})));
@@ -19755,10 +20076,15 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     }));
     q('[data-gfim]', el=> el.addEventListener('click', abrirEncerrarBatalha));
     q('[data-gaddok]', el=> el.addEventListener('click', ()=>{
-      const uid = wrap.querySelector('[data-gadd]').value, lado = wrap.querySelector('[data-gaddlado]').value;
-      if(!uid) return;
-      const u = unidadesCache[uid];
-      guerraSalvar({ativa:true, part:{[uid]:{lado, status:'org', dano:0, desorg:0, formacao:'', entrou: Date.now()}}, log: guerraLogTxt(`${u.nome||'Unidade'} entra em campo pelo lado ${gLadoNome(lado)}.`, {rodada:gRodada()})});
+      const val = wrap.querySelector('[data-gadd]').value, lado = wrap.querySelector('[data-gaddlado]').value;
+      if(!val) return;
+      if(val.startsWith('dr:')){
+        const fid = val.slice(3);
+        guerraSalvar({part:{[fid]:{lado, dragao:true, entrou: Date.now()}}, log: guerraLogTxt(`🐉 ${fichasCache[fid].nome||'Um dragão'} entra na batalha pelo lado ${gLadoNome(lado)}.`, {rodada:gRodada()})});
+        guerraSel = fid; return;
+      }
+      const uid = val; const u = unidadesCache[uid];
+      guerraSalvar({part:{[uid]:{lado, status:'org', dano:0, desorg:0, formacao:'', entrou: Date.now()}}, log: guerraLogTxt(`${u.nome||'Unidade'} entra em campo pelo lado ${gLadoNome(lado)}.`, {rodada:gRodada()})});
       guerraSel = uid;
     }));
     q('[data-gordem]', el=> el.addEventListener('click', ()=> abrirOrdemUnidade(el.dataset.gordem, false)));
@@ -19784,8 +20110,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     }));
     q('[data-gtirar]', el=> el.addEventListener('click', ()=>{
       const uid = el.dataset.gtirar;
-      if(!confirm(`Tirar ${unidadesCache[uid].nome||'a unidade'} do campo? O estado dela nesta batalha (dano, ordens) se perde.`)) return;
-      guerraSalvar({part:{[uid]: firebase.firestore.FieldValue.delete()}, log: guerraLogTxt(`${unidadesCache[uid].nome||'Unidade'} sai do campo.`, {rodada:gRodada()})});
+      if(!confirm(`Tirar ${gNomeParticipante(uid)} do campo? O estado nesta batalha (dano, ordens) se perde.`)) return;
+      guerraSalvar({part:{[uid]: firebase.firestore.FieldValue.delete()}, log: guerraLogTxt(`${gNomeParticipante(uid)} sai do campo.`, {rodada:gRodada()})});
       if(guerraSel===uid) guerraSel = null;
     }));
     unWireCards(wrap);
@@ -19820,8 +20146,10 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const c = unCalc(u);
     const ordemAnt = p0.ordem ? gOrdem(p0.ordem) : null;
     const st = { cmd: cmds[0] ? cmds[0].id : '', ordem: continua ? (ordemAnt && ordemAnt.atk ? ordemAnt.k : 'ataque') : 'ataque', alvo:'', tipo:'luta', extraD:0, bonusB:0, res:null };
-    const alvos = ()=> gNaBatalha().filter(x=> gPart(x).lado===inimigo && G_ATIVA(gPart(x)));
+    const alvos = ()=> gNaBatalha().filter(x=> gPart(x).lado===inimigo && G_ATIVA(gPart(x)))
+      .concat(gDragoesNaBatalha().filter(x=> gPart(x).lado===inimigo));
     st.alvo = alvos()[0] || '';
+    if(!gOrdensDisponiveis().some(o=> o.k===st.ordem)) st.ordem = 'ataque';
     const ov = document.createElement('div'); ov.className = 'ui-overlay';
     const box = document.createElement('div'); box.className = 'ui-dialog g-ordem-dialog';
     ov.appendChild(box); document.body.appendChild(ov);
@@ -19837,21 +20165,27 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       const atk = !!O.atk;
       const listaAlvos = alvos();
       const R = st.res;
-      const grupos = Array.from(new Set(G_ORDENS.map(o=> o.g)));
+      const ORD = gOrdensDisponiveis();
+      const grupos = Array.from(new Set(ORD.map(o=> o.g)));
       const soCavErro = O.soCav && !c.montada;
-      const semAtaqueF = (G_FORMACOES[p0.formacao||'']||{}).semAtaque && atk;
+      const semAtaqueF = gFormacaoDe(p0).semAtaque && atk;
+      const alvoDr = atk && st.alvo && gEhDragao(st.alvo);
+      const foraAlcance = alvoDr && !gAlcanceContraDragao(st.alvo, st.tipo, uid);
+      const simples = gSimples();
       box.innerHTML = `
         <div class="ui-dialog-head"><h3>${continua ? '⚔ Ataque contínuo' : '📣 Dar ordem'} — ${escapeHtml(u.nome||'Unidade')}</h3><button class="icon-btn" data-x>✕</button></div>
         ${continua ? `<p class="un-desc">Passo Nove: a unidade que não recebeu ordem nesta rodada repete a última ordem de ataque — sem teste de Guerra e sem gastar ordem.</p>` : ''}
         <div class="atk-grid">
           ${continua ? '' : `<div><label>Quem dá a ordem</label>${cmds.length ? `<select data-o="cmd">${cmds.map(x=> `<option value="${x.id}" ${st.cmd===x.id?'selected':''}>${escapeHtml(fichasCache[x.id].nome||'')} (${x.papel})</option>`).join('')}</select>` : `<p class="un-aviso">Nenhum comandante seu neste lado. O mestre define comandante e subcomandantes no painel do lado.</p>`}</div>
-          <div><label>Ordem</label><select data-o="ordem">${grupos.map(gn=> `<optgroup label="${gn}">${G_ORDENS.filter(o=> o.g===gn).map(o=> `<option value="${o.k}" ${st.ordem===o.k?'selected':''}>${escapeHtml(o.nome)}${o.mod?` (+${o.mod})`:''}</option>`).join('')}</optgroup>`).join('')}</select></div>`}
-          ${continua ? `<div><label>Ordem que continua</label><select data-o="ordem">${G_ORDENS.filter(o=> o.atk).map(o=> `<option value="${o.k}" ${st.ordem===o.k?'selected':''}>${escapeHtml(o.nome)}</option>`).join('')}</select></div>` : ''}
-          ${atk ? `<div><label>Alvo</label>${listaAlvos.length ? `<select data-o="alvo">${listaAlvos.map(x=> `<option value="${x}" ${st.alvo===x?'selected':''}>${escapeHtml(unidadesCache[x].nome||'')}</option>`).join('')}</select>` : '<p class="un-aviso">Nenhuma unidade inimiga ativa no campo.</p>'}</div>
+          <div><label>Ordem</label><select data-o="ordem">${grupos.map(gn=> `<optgroup label="${gn}">${ORD.filter(o=> o.g===gn).map(o=> `<option value="${o.k}" ${st.ordem===o.k?'selected':''}>${escapeHtml(o.nome)}${o.mod?` (+${o.mod})`:''}</option>`).join('')}</optgroup>`).join('')}</select></div>`}
+          ${continua ? `<div><label>Ordem que continua</label><select data-o="ordem">${ORD.filter(o=> o.atk).map(o=> `<option value="${o.k}" ${st.ordem===o.k?'selected':''}>${escapeHtml(o.nome)}</option>`).join('')}</select></div>` : ''}
+          ${atk ? `<div><label>Alvo</label>${listaAlvos.length ? `<select data-o="alvo">${listaAlvos.map(x=> `<option value="${x}" ${st.alvo===x?'selected':''}>${gEhDragao(x) ? `🐉 ${escapeHtml(fichasCache[x].nome||'')} (${escapeHtml(dragaoAltitudeNome(fichasCache[x].altitude))})` : escapeHtml(unidadesCache[x].nome||'')}</option>`).join('')}</select>` : '<p class="un-aviso">Nenhuma unidade inimiga ativa no campo.</p>'}</div>
           <div><label>Ataque com</label><select data-o="tipo" ${O.atk!=='ambos'?'disabled':''}><option value="luta" ${st.tipo==='luta'?'selected':''}>Luta (adjacente)</option>${temPont?`<option value="pont" ${st.tipo==='pont'?'selected':''}>Pontaria (${escapeHtml(c.alcance)})</option>`:''}</select></div>
-          <div><label title="Flanco +1B, retaguarda +1D, cercada… Use dados de teste aqui (positivo ou negativo)">Dados extras (±D)</label><input type="number" class="num" data-o="extraD" value="${st.extraD}"></div>
-          <div><label title="Colina +1B, montanha +2B, defensor em terreno…">Dados de bônus (B)</label><input type="number" min="0" class="num" data-o="bonusB" value="${st.bonusB}"></div>` : ''}
+          <div><label title="${simples ? 'Ajuste combinado com o mestre' : 'Flanco +1B, retaguarda +1D, cercada… Use dados de teste aqui (positivo ou negativo)'}">${simples ? 'Ajuste (±D)' : 'Dados extras (±D)'}</label><input type="number" class="num" data-o="extraD" value="${st.extraD}"></div>
+          ${simples ? '' : `<div><label title="Colina +1B, montanha +2B, defensor em terreno…">Dados de bônus (B)</label><input type="number" min="0" class="num" data-o="bonusB" value="${st.bonusB}"></div>`}` : ''}
         </div>
+        ${alvoDr ? `<p class="un-desc">🐉 Alvo é um dragão: a unidade ganha +2D (alvo individual) e rola contra a Defesa dele. Altitude ${escapeHtml(dragaoAltitudeNome(fichasCache[st.alvo].altitude))}: ${({chao:'Luta e Pontaria alcançam', baixa:'só Pontaria alcança', alta:'unidades não alcançam (só escorpiões e outros dragões)'})[fichasCache[st.alvo].altitude||'chao']}.</p>` : ''}
+        ${foraAlcance ? '<p class="un-aviso">A unidade não alcança o dragão nessa altitude com esse ataque.</p>' : ''}
         <p class="un-desc">${escapeHtml(O.txt || (O.form ? (G_FORMACOES[O.form].txt||'') : ''))}</p>
         ${soCavErro ? '<p class="un-aviso">Atropelar é só para cavalaria.</p>' : ''}
         ${semAtaqueF ? '<p class="un-aviso">Em formação Tartaruga a unidade não pode atacar.</p>' : ''}
@@ -19864,7 +20198,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         </div>`}
         ${R ? `<div class="mont-res ${R.cls}">${R.html}</div>` : ''}
         <div class="ui-dialog-actions"><button type="button" class="btn ghost" data-x>Fechar</button><div class="topbar-fill"></div>
-          ${R ? '' : `<button type="button" class="btn primary" data-o-rolar ${(continua ? !(atk && st.alvo) : !cf) || soCavErro || semAtaqueF || (atk && !st.alvo) ? 'disabled' : ''}>${continua ? '⚔ Rolar ataque' : '🎲 Rolar Guerra'}</button>`}</div>`;
+          ${R ? '' : `<button type="button" class="btn primary" data-o-rolar ${(continua ? !(atk && st.alvo) : !cf) || soCavErro || semAtaqueF || (atk && !st.alvo) || foraAlcance ? 'disabled' : ''}>${continua ? '⚔ Rolar ataque' : '🎲 Rolar Guerra'}</button>`}</div>`;
       box.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', fechar));
       box.querySelectorAll('[data-o]').forEach(el=> el.addEventListener('change', ()=>{
         const k = el.dataset.o; st[k] = (k==='extraD' || k==='bonusB') ? (parseInt(el.value,10)||0) : el.value; st.res = null; render();
@@ -19872,7 +20206,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       const b = box.querySelector('[data-o-rolar]'); if(b) b.addEventListener('click', (ev)=> continua ? rolarContinua(ev) : rolarOrdem(ev));
     }
     function rolarContinua(ev){
-      const O = gOrdem(st.ordem); const A = gResolverAtaque(uid, st.alvo, st.tipo, gOpcoesAtaque(O, st));
+      const O = gOrdem(st.ordem); const A = gResolverAtaque(uid, st.alvo, st.tipo, gOpcoesAtaque(O, st, st.alvo));
       const out = gAplicarAtaque(uid, st.alvo, A, O, 'continua');
       st.res = out; render(); void ev;
     }
@@ -19892,7 +20226,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       let txt = `${cf.nome} ordena "${O.nome}" a ${u.nome}: Guerra ${r.total} contra ${D.d} — `;
       let html = `<div>${buildDiceHtml(r.rolls, r.discarded)}</div><div><b>${r.total}</b> contra ${D.d}${graus?` — grau ${graus} (${grauNome(graus)})`:''}</div>`;
       let cls = graus ? 'ok' : 'falha';
-      let heroiPend = [];
+      let heroiPend = [], dragaoPend = [];
       if(!graus){
         txt += critica ? 'FALHA CRÍTICA: a unidade não faz nada nesta rodada.' : (p.ordem ? `falhou; a unidade segue a ordem anterior (${(gOrdem(p.ordem)||{}).nome||''}).` : 'falhou; a unidade ainda não foi ativada e não age.');
         if(critica && O.k==='retiradaAgr'){ pu.status = 'desorg'; pu.desorg = (p.desorg||0)+1; txt += ' A retirada vira confusão: a unidade fica desorganizada.'; }
@@ -19904,7 +20238,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         txt += 'sucesso.';
         if(O.form){ pu.formacao = O.form; txt += ` Formação ${G_FORMACOES[O.form].nome}.`; }
         if(O.k==='defesa'){
-          const esc = (u.equipEsp||{}).escudos ? 1 : 0;
+          const esc = unEquipEsp(u).escudos ? 1 : 0;
           const ra = rollDiceCore(unGrad(u,'agilidade') + esc, 0, p.desorg||0, 0);
           pu.def = {rodada: rod, valor: ra.total};
           txt += ` Defesa da unidade nesta rodada: ${ra.total}${esc?' (com escudos)':''}.`;
@@ -19920,9 +20254,9 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           txt += ' ' + res.join('; ') + '.';
         }
         if(O.atk && st.alvo){
-          const A = gResolverAtaque(uid, st.alvo, st.tipo, gOpcoesAtaque(O, st));
+          const A = gResolverAtaque(uid, st.alvo, st.tipo, gOpcoesAtaque(O, st, st.alvo));
           const out = gAplicarAtaque(uid, st.alvo, A, O, 'ordem', upd);
-          txt += ' ' + out.logTxt; html += out.html; heroiPend = out.heroiPend;
+          txt += ' ' + out.logTxt; html += out.html; heroiPend = out.heroiPend; dragaoPend = out.dragaoPend || [];
           if(p.escondida) pu.escondida = false;
         } else if(!O.atk && !O.form && !['defesa','reagrupar','reorganizar','reanimar','rendicao'].includes(O.k)) {
           html += `<div>${escapeHtml(O.txt||'')}</div>`;
@@ -19930,28 +20264,33 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         html = `<div class="ok">✓ A unidade cumpre a ordem.</div>` + html;
       }
       upd.log = guerraLogTxt(txt, {rodada: rod});
-      guerraSalvar(upd).then(()=> heroiPend.forEach(([x,n])=> gAvisarHeroi(x, n)));
+      guerraSalvar(upd).then(()=>{ heroiPend.forEach(([x,n])=> gAvisarHeroi(x, n)); dragaoPend.forEach(a=> gAvisarDragao(...a)); });
       st.res = {cls, html}; render();
     }
     render();
   }
-  function gOpcoesAtaque(O, st){
-    const o = {ordem:O, penD:O.penD||0, dmg:O.dmg||0, maisD:O.maisD||0, extraD:st.extraD||0, bonusB:st.bonusB||0};
+  function gOpcoesAtaque(O, st, alvo){
+    const o = {ordem:O, penD:O.penD||0, dmg:O.dmg||0, maisD:O.maisD||0, extraD:st.extraD||0, bonusB:gSimples() ? 0 : (st.bonusB||0)};
+    if(alvo && gEhDragao(alvo)){ o.alvoDragao = true; o.contraIndividuo = true; }
     if(O.k==='supressao'){ o.semMult = true; o.minGraus = 2; }
     return o;
   }
   /* aplica o resultado de um ataque (grava no documento da batalha) */
   function gAplicarAtaque(uid, alvoId, A, O, modo, updExterno){
-    const u = unidadesCache[uid], a = unidadesCache[alvoId];
+    const u = unidadesCache[uid], a = A.alvoDragao ? fichasCache[alvoId] : unidadesCache[alvoId];
     const upd = updExterno || {part:{}};
     upd.part = upd.part || {};
     let logTxt = `${u.nome} ataca ${a.nome} (${A.hab==='luta'?'Luta':'Pontaria'} ${A.r.total} contra Defesa ${A.def})`;
     let html = `<div class="g-atk"><div>${buildDiceHtml(A.r.rolls, A.r.discarded)}</div>
       <div class="muted" style="font-size:.82rem;">${escapeHtml(A.linhas.join(' · '))}</div>
       <div>${A.hab==='luta'?'Luta':'Pontaria'} <b>${A.r.total}</b> contra Defesa <b>${A.def}</b> de ${escapeHtml(a.nome||'')}${A.graus?` — <b>${A.graus} grau(s)</b>`:''}</div>`;
-    const heroiPend = [];
+    const heroiPend = [], dragaoPend = [];
     if(!A.graus){
       logTxt += ': errou.'; html += `<div class="falha">Errou.</div>`;
+    } else if(A.alvoDragao){
+      logTxt += `: acerta o dragão — dano ${A.base} × ${A.graus} = ${A.bruto} (antes da armadura do dragão).`;
+      html += `<div>Dano: ${A.base} × ${A.graus} = <b>${A.bruto}</b> antes da armadura do dragão.</div><div class="g-res-txt">A janela de dano do dragão abre para quem controla ele (o VA é descontado lá).</div>`;
+      dragaoPend.push([alvoId, A.bruto, `${u.nome||'Unidade'} (${A.hab==='luta'?'Luta':'Pontaria'}, ${A.graus} grau(s))`]);
     } else {
       if(O && O.k==='supressao'){
         const mod = 3 + (A.graus-1);
@@ -19968,10 +20307,84 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     html += '</div>';
     if(modo==='continua'){
       upd.log = guerraLogTxt('(ordem contínua) ' + logTxt, {rodada: gRodada()});
-      guerraSalvar(upd).then(()=> heroiPend.forEach(([x,n])=> gAvisarHeroi(x, n)));
+      guerraSalvar(upd).then(()=>{ heroiPend.forEach(([x,n])=> gAvisarHeroi(x, n)); dragaoPend.forEach(a=> gAvisarDragao(...a)); });
       return {cls: A.graus ? 'ok' : 'falha', html};
     }
-    return {logTxt, html, heroiPend};
+    return {logTxt, html, heroiPend, dragaoPend};
+  }
+  /* dano bruto em um dragão: quem controla o dragão (ou o mestre) recebe a janela de dano da ficha */
+  function gAvisarDragao(fid, bruto, origem){
+    const d = fichasCache[fid]; if(!d || bruto<=0) return;
+    if(gPodeDragao(fid)){
+      try{ abrirReceberDano(fid, {danoDireto: bruto, origemTxt: `Batalha: ${origem}`}); }catch(e){ console.error(e); }
+    } else toast(`🐉 ${d.nome} sofreu ${bruto} de dano (antes da armadura). Quem controla o dragão aplica.`);
+  }
+  /* ---------- dragão em campo: ataca unidades inteiras (não sofre o +20 de Defesa de "atacar unidade") ---------- */
+  function abrirAtaqueDragao(fid){
+    const d = fichasCache[fid]; const p0 = gPart(fid); if(!d || !p0) return;
+    const inimigo = p0.lado==='a' ? 'b' : 'a';
+    const armas = (d.armas||[]).filter(a=> ['luta','pontaria'].includes(a.habilidade) && danoArmaNumerico(d, a)!==null);
+    const alvos = ()=> gNaBatalha().filter(x=> gPart(x).lado===inimigo && G_ATIVA(gPart(x)));
+    const st = {arma: armas.findIndex(a=> /baforada/i.test(a.nome)) >= 0 ? armas.findIndex(a=> /baforada/i.test(a.nome)) : 0, alvo: alvos()[0]||'', extraD:0, bonusB:0, res:null};
+    const ov = document.createElement('div'); ov.className = 'ui-overlay';
+    const box = document.createElement('div'); box.className = 'ui-dialog g-ordem-dialog';
+    ov.appendChild(box); document.body.appendChild(ov);
+    const fechar = ()=> ov.remove();
+    ov.addEventListener('mousedown', ev=>{ if(ev.target===ov) fechar(); });
+    function render(){
+      const A = armas[st.arma];
+      const lista = alvos();
+      const fogo = A && ehAtaqueDeFogo(A.nome, A.qualidades);
+      box.innerHTML = `
+        <div class="ui-dialog-head"><h3>🐉 ${escapeHtml(d.nome||'Dragão')} ataca uma unidade</h3><button class="icon-btn" data-x>✕</button></div>
+        <p class="un-desc">O dragão age na fase dos heróis (passos 6 e 8), sem precisar de ordem. Ele ataca a unidade inteira: rola contra a Defesa da unidade, e o dano multiplicado pelos graus sai da Saúde dela.${fogo ? ' Contra fogo de dragão, a unidade usa só metade do VA.' : ''}</p>
+        ${armas.length ? '' : '<p class="un-aviso">A ficha do dragão não tem armas com dano numérico (Garras, Mordida, Baforada).</p>'}
+        <div class="atk-grid">
+          <div><label>Ataque</label><select data-d="arma">${armas.map((a,i)=> `<option value="${i}" ${st.arma===i?'selected':''}>${escapeHtml(a.nome)} (${HABILIDADE_LABEL[a.habilidade]}, dano ${danoArmaNumerico(d,a)})</option>`).join('')}</select></div>
+          <div><label>Unidade alvo</label>${lista.length ? `<select data-d="alvo">${lista.map(x=> `<option value="${x}" ${st.alvo===x?'selected':''}>${escapeHtml(unidadesCache[x].nome||'')}</option>`).join('')}</select>` : '<p class="un-aviso">Nenhuma unidade inimiga ativa.</p>'}</div>
+          <div><label>Dados extras (±D)</label><input type="number" class="num" data-d="extraD" value="${st.extraD}"></div>
+          <div><label>Dados de bônus (B)</label><input type="number" min="0" class="num" data-d="bonusB" value="${st.bonusB}"></div>
+        </div>
+        ${st.res ? `<div class="mont-res ${st.res.cls}">${st.res.html}</div>` : ''}
+        <div class="ui-dialog-actions"><button type="button" class="btn ghost" data-x>Fechar</button><div class="topbar-fill"></div>
+          ${st.res ? '' : `<button type="button" class="btn primary" data-d-rolar ${A && st.alvo ? '' : 'disabled'}>🎲 Atacar</button>`}</div>`;
+      box.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', fechar));
+      box.querySelectorAll('[data-d]').forEach(el=> el.addEventListener('change', ()=>{ const k = el.dataset.d; st[k] = (k==='alvo') ? el.value : (parseInt(el.value,10)||0); st.res = null; render(); }));
+      const b = box.querySelector('[data-d-rolar]'); if(b) b.addEventListener('click', rolar);
+    }
+    function rolar(ev){
+      const A = armas[st.arma]; const alvo = st.alvo; if(!A || !alvo) return;
+      const hab = A.habilidade; const tipo = hab==='luta' ? 'luta' : 'pont';
+      const pen = penalidadesFerimentosLesoes(d, hab);
+      let grad = gradHab(d, hab), penD = pen.penalty;
+      if(st.extraD>0) grad += st.extraD; else penD += -st.extraD;
+      const bonus = Math.max(0, Math.min(st.bonusB||0, grad));
+      const campo = gSimples() ? {} : (G().campo||{});
+      const mod = pen.mod + ((G_CLIMA[campo.clima]||{}).mod || 0);
+      const r = rollDiceCore(grad, bonus, penD, mod);
+      recordRollHistory(d.nome||'Dragão', hab, grad, bonus, penD, mod, r.total, null, false, r.rolls, r.discarded);
+      showQuickRollPopup(d.nome||'Dragão', `${A.nome} → ${unidadesCache[alvo].nome}`, r.rolls, r.discarded, r.total, ev);
+      const D = gDefesa(alvo, tipo);
+      const graus = grausDeSucesso(r.total, D.d);
+      const base = danoArmaNumerico(d, A) || 0;
+      const fogo = ehAtaqueDeFogo(A.nome, A.qualidades);
+      const vaAlvo = unCalc(unidadesCache[alvo]).va; const va = fogo ? Math.floor(vaAlvo/2) : vaAlvo;
+      const bruto = graus ? base*graus : 0; const dano = Math.max(0, bruto - va);
+      const upd = {part:{}};
+      let txt = `🐉 ${d.nome} usa ${A.nome} contra ${unidadesCache[alvo].nome}: ${r.total} contra Defesa ${D.d}`;
+      let html = `<div>${buildDiceHtml(r.rolls, r.discarded)}</div><div><b>${r.total}</b> contra Defesa <b>${D.d}</b>${graus?` — <b>${graus} grau(s)</b>`:''}</div>`;
+      let heroi = 0;
+      if(!graus){ txt += ' — errou.'; html += '<div class="falha">Errou.</div>'; }
+      else {
+        const R = gCalcularDano(alvo, dano); upd.part[alvo] = R.upd; heroi = R.heroi;
+        txt += ` — dano ${base} × ${graus} = ${bruto} − VA ${va}${fogo?' (metade, fogo)':''} = ${dano}. ${R.txt}`;
+        html += `<div>Dano: ${base} × ${graus} = ${bruto} − VA ${va}${fogo?' (metade do VA: fogo de dragão)':''} = <b>${dano}</b></div><div class="g-res-txt">${escapeHtml(R.txt)}</div>`;
+      }
+      upd.log = guerraLogTxt(txt, {rodada: gRodada()});
+      guerraSalvar(upd).then(()=>{ if(heroi) gAvisarHeroi(alvo, heroi); });
+      st.res = {cls: graus ? 'ok' : 'falha', html}; render();
+    }
+    render();
   }
 
   /* ---------- fim da batalha (Passo Onze) ---------- */
@@ -19983,43 +20396,52 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const linhas = uids.map(uid=>{
       const p = gPart(uid)||{}; const st = p.status||'org';
       const col = st==='dest' ? 4 : (st==='deb' || st==='rendida') ? 3 : st==='desorg' ? 2 : (p.dano||0)>0 ? 1 : 0;
+      /* Guerra Simplificada: sem tabela de Sobreviventes — quem não foi destruída ganha +20 XP de evolução */
+      if(gSimples()) return {uid, d:'—', linha:'—', col, r: st==='dest' ? 'D' : 'XP'};
       const d = 1 + Math.floor(Math.random()*6);
       const linha = Math.max(0, Math.min(6, d - Math.max(0, (p.desorg||0)-1)));
       const r = G_SOBREV[linha][col];
       return {uid, d, linha, col, r};
     });
     const derrotados = (k)=> uids.filter(uid=> gPart(uid).lado!==k && ['dest','deb','rendida'].includes(gPart(uid).status)).length;
-    const qtd = (k)=> uids.filter(uid=> gPart(uid).lado===k).length;
-    const gloria = (k)=>{
-      const n = derrotados(k); let gl = n<=3 ? 1 : n<=6 ? 2 : n<=9 ? 3 : 4;
-      const meu = qtd(k), deles = qtd(k==='a'?'b':'a');
-      if(meu && deles/meu >= 3) gl += 3; else if(meu && deles/meu >= 2) gl += 2; else if(meu && deles/meu >= 1.5) gl += 1;
-      return {n, gl};
-    };
+    const ativas = (k)=> uids.filter(uid=> gPart(uid).lado===k && G_ATIVA(gPart(uid)) && gPart(uid).status!=='deb').length;
+    /* sugestão de vencedor: quem ainda tem mais unidades em condição de lutar */
+    const sugestao = ativas('a')===ativas('b') ? '' : (ativas('a') > ativas('b') ? 'a' : 'b');
+    const P = gPorte(); const simples = gSimples();
     const ov = document.createElement('div'); ov.className = 'ui-overlay';
     const box = document.createElement('div'); box.className = 'ui-dialog g-fim-dialog';
     ov.appendChild(box); document.body.appendChild(ov);
     const fechar = ()=> ov.remove();
     ov.addEventListener('mousedown', ev=>{ if(ev.target===ov) fechar(); });
     const resTxt = (r, u)=>{
-      if(r==='D') return '☠ Destruída (baixas e deserções)';
+      if(r==='XP') return '📈 +20 XP de evolução';
+      if(r==='D') return simples ? '☠ Destruída' : '☠ Destruída (baixas e deserções)';
       if(r===0) return '✓ Intacta — perde todo o dano e as penalidades';
       const i = UN_TREINO_ORDEM.indexOf(u.treino||'treinada') + r;
       if(i < 0) return `☠ Treinamento ${r} — cai abaixo de Verde: destruída`;
       if(i > 3) return `★ Treinamento +${r} — já é Elite: ganha ${i-3} graduação(ões) numa habilidade à escolha`;
       return `${r>0?'▲':'▼'} Treinamento ${r>0?'+':''}${r} → ${UN_TREINO[UN_TREINO_ORDEM[i]].nome}`;
     };
-    const ga = gloria('a'), gb = gloria('b');
+    const cmdNome = (k)=>{ const c = gLado(k).comandante; return c && fichasCache[c] ? fichasCache[c].nome : null; };
     box.innerHTML = `
       <div class="ui-dialog-head"><h3>🏁 Encerrar a batalha</h3><button class="icon-btn" data-x>✕</button></div>
-      <p class="un-desc">Cada unidade rolou 1d6 na tabela de Sobreviventes (−1 para cada desorganização depois da primeira). Ao aplicar, o treinamento das fichas muda e as unidades destruídas ficam marcadas como destruídas.</p>
+      <p class="un-desc">${simples
+        ? 'Guerra Simplificada: o treinamento não muda. Cada unidade que não foi destruída ganha +20 XP de evolução, para gastar em "Evoluir Unidade" (ficha simplificada).'
+        : 'Cada unidade rolou 1d6 na tabela de Sobreviventes (−1 para cada desorganização depois da primeira). Ao aplicar, o treinamento das fichas muda e as unidades destruídas ficam marcadas como destruídas.'}</p>
       <table class="sub-table g-fim-tab"><thead><tr><th>Unidade</th><th>Condição</th><th>d6</th><th>Resultado</th></tr></thead><tbody>
         ${linhas.map(l=>{ const u = unidadesCache[l.uid]; return `<tr><td>${escapeHtml(u.nome||'')} <small class="muted">${escapeHtml(gLadoNome(gPart(l.uid).lado))}</small></td><td>${G_SOBREV_COL[l.col]}</td><td>${l.d}${l.linha!==l.d?` → ${l.linha}`:''}</td><td>${escapeHtml(resTxt(l.r, u))}</td></tr>`; }).join('')}
       </tbody></table>
       <div class="g-gloria">
-        <div><b style="color:${escapeHtml(gLadoCor('a'))}">${escapeHtml(gLadoNome('a'))}</b>: derrotou ${ga.n} unidade(s) → Glória <b>${ga.gl}</b> se vencer</div>
-        <div><b style="color:${escapeHtml(gLadoCor('b'))}">${escapeHtml(gLadoNome('b'))}</b>: derrotou ${gb.n} unidade(s) → Glória <b>${gb.gl}</b> se vencer</div>
-        <div class="muted">O perdedor ganha 1 de Glória por ter lutado. Terras, Riqueza, População, Lei e Defesa: veja "Consequências" no Guia da Guerra.</div>
+        <h4 class="un-sec">🏆 Reputação do comandante vencedor</h4>
+        <div class="field-row">
+          <div><label>Quem venceu?</label><select data-venc>
+            <option value="a" ${sugestao==='a'?'selected':''}>${escapeHtml(gLadoNome('a'))}${cmdNome('a')?` — ${escapeHtml(cmdNome('a'))}`:' (sem comandante)'} · derrotou ${derrotados('a')}</option>
+            <option value="b" ${sugestao==='b'?'selected':''}>${escapeHtml(gLadoNome('b'))}${cmdNome('b')?` — ${escapeHtml(cmdNome('b'))}`:' (sem comandante)'} · derrotou ${derrotados('b')}</option>
+            <option value="" ${sugestao===''?'selected':''}>Ninguém (empate ou retirada)</option></select></div>
+          <div><label>Trilha</label><select data-trilha><option value="renome">Renome</option><option value="infamia">Infâmia</option></select></div>
+        </div>
+        <div class="muted">${escapeHtml(P.nome)}: o comandante vencedor ganha <b>1d${P.dado} + 2</b> na trilha escolhida (rolado ao aplicar e registrado na aba Reputação da ficha).</div>
+        ${simples ? '' : `<div class="muted">Terras, Riqueza, População, Lei e Defesa da casa: veja "Consequências" no Guia da Guerra.</div>`}
       </div>
       <div class="ui-dialog-actions"><button type="button" class="btn ghost" data-x>Cancelar</button><div class="topbar-fill"></div>
         <button type="button" class="btn primary" data-aplicar>Aplicar e encerrar</button></div>`;
@@ -20028,6 +20450,10 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       const prom = linhas.map(l=>{
         const u = JSON.parse(JSON.stringify(unidadesCache[l.uid])); if(!u) return Promise.resolve();
         if(l.r==='D'){ u.destruida = true; }
+        else if(l.r==='XP'){
+          u.xpEvol = (u.xpEvol||0) + 20;
+          u.historicoXP = (u.historicoXP||[]).concat([{tipo:'batalha', data: Date.now(), xp:20, motivo:`Sobreviveu à batalha "${G().nome||'Batalha'}"`}]);
+        }
         else if(l.r){
           const i = UN_TREINO_ORDEM.indexOf(u.treino||'treinada') + l.r;
           if(i < 0) u.destruida = true;
@@ -20036,8 +20462,23 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         }
         return unSalvar(l.uid, u);
       });
-      Promise.all(prom).then(()=> guerraRef().set({ativa:false, nome:'Batalha', rodada:1, lados:{a:{nome:gLadoNome('a'), cor:gLadoCor('a')}, b:{nome:gLadoNome('b'), cor:gLadoCor('b')}}, part:{}, campo:{}, log: guerraLogTxt(`A batalha "${G().nome||'Batalha'}" terminou.`)}))
-        .then(()=>{ toast('🏁 Batalha encerrada. As fichas das unidades foram atualizadas.'); guerraSel = null; fechar(); });
+      /* reputação: 1dX + 2 para o comandante do lado vencedor */
+      const venc = box.querySelector('[data-venc]').value, trilha = box.querySelector('[data-trilha]').value;
+      const cmdId = venc ? gLado(venc).comandante : '';
+      let repTxt = '';
+      if(cmdId && fichasCache[cmdId]){
+        const f = fichasCache[cmdId];
+        const dado = 1 + Math.floor(Math.random()*P.dado); const valor = dado + 2;
+        if(!f.reputacao) f.reputacao = {renome:0, infamia:0, historico:[]};
+        if(!f.reputacao.historico) f.reputacao.historico = [];
+        f.reputacao[trilha] = (f.reputacao[trilha]||0) + valor;
+        f.reputacao.historico.unshift({trilha, tipo:P.tipoRep, valor, desc:`Venceu a batalha "${G().nome||'Batalha'}" como comandante (1d${P.dado}=${dado} + 2)`, data: Date.now()});
+        scheduleFichaSave(cmdId, f); flushFichaSave();
+        repTxt = ` ${f.nome} ganha ${valor} de ${trilha==='renome'?'Renome':'Infâmia'} (1d${P.dado}=${dado} + 2).`;
+      }
+      const fimTxt = `A batalha "${G().nome||'Batalha'}" terminou${venc ? ` com vitória de ${gLadoNome(venc)}` : ' sem vencedor'}.` + repTxt;
+      Promise.all(prom).then(()=> guerraRef().set({ativa:false, nome:'Batalha', modo: G().modo||'completa', porte: G().porte||'medio', rodada:1, lados:{a:{nome:gLadoNome('a'), cor:gLadoCor('a')}, b:{nome:gLadoNome('b'), cor:gLadoCor('b')}}, part:{}, campo:{}, log: guerraLogTxt(fimTxt)}))
+        .then(()=>{ toast('🏁 ' + fimTxt); guerraSel = null; fechar(); });
     });
   }
 
@@ -20046,7 +20487,10 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     return gNaBatalha().filter(uid=> G_ATIVA(gPart(uid)) || gPart(uid).status==='deb').map(uid=>{
       const u = unidadesCache[uid];
       return {id:'un_' + uid, unidadeId: uid, nome: u.nome||'Unidade', tipo:'pj', ownerName: u.ownerName, fichaId: null, valor: 0, lado: gPart(uid).lado};
-    });
+    }).concat(gDragoesNaBatalha().map(fid=>{
+      const d = fichasCache[fid];
+      return {id:'dr_' + fid, fichaId: fid, nome: d.nome||'Dragão', tipo:'pj', ownerName: d.ownerName, valor: 0, lado: gPart(fid).lado};
+    }));
   }
 
   /* Guia da Guerra — resumo do Capítulo 10 com texto próprio (não é transcrição do livro) */
@@ -20068,7 +20512,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'Saúde', tipo:'—', txt:'Vigor × 3.'},
       {nome:'Movimento', tipo:'—', txt:'Infantaria 40 m, cavalaria 80 m, navios 60 m (sem correr). Correr = 4× o Movimento. Cada ponto de Volume tira 10 m.'},
       {nome:'Dano', tipo:'—', txt:'Cada tipo tem um dano básico de Luta (e às vezes de Pontaria) baseado numa habilidade. O dano é multiplicado pelos graus de sucesso, menos o VA do alvo.'},
-      {nome:'Melhorias', tipo:'—', txt:'Gastando Riqueza, cada unidade pode melhorar uma vez a armadura, as armas de Luta e as de Pontaria.'}
+      {nome:'Melhorias', tipo:'—', txt:'Gastando Riqueza, cada unidade pode melhorar uma vez a armadura, as armas de Luta e as de Pontaria.'},
+      {nome:'Ficha complexa ou simplificada', tipo:'—', txt:'Na ficha da unidade dá para alternar. Complexa: como no livro, o treinamento sobe ou cai pela tabela de Sobreviventes. Simplificada: o treinamento fica fixo e a unidade junta XP de evolução (recompensas do mestre e +20 por batalha simplificada), gasto no botão "Evoluir Unidade": +1 numa habilidade (até 7), um equipamento especial, +1 de VA ou +1 de dano — 20 XP cada.'}
     ]},
     {grupo:'Passos da batalha', intro:'A ordem de uma batalha. Do passo 4 ao 9 tudo se repete a cada rodada até um lado vencer.', itens:[
       {nome:'1. Campo de batalha', tipo:'—', txt:'O narrador descreve escopo, terreno, visibilidade, clima e fortificações.'},
@@ -20081,7 +20526,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'8. Segundas ações dos jogadores', tipo:'—', txt:'Personagens fora de unidades agem por mais 5 rodadas de combate.'},
       {nome:'9. Ordens contínuas', tipo:'—', txt:'Unidades que não receberam ordem nesta rodada repetem a anterior (no app: botão "Ataque (ordem contínua)").'},
       {nome:'10. Repetição', tipo:'—', txt:'Se nenhum lado se rendeu, debandou ou foi destruído, volte ao passo 4.'},
-      {nome:'11. Consequências', tipo:'—', txt:'Glória, recursos, prisioneiros e sobreviventes (botão "Encerrar batalha").'}
+      {nome:'11. Consequências', tipo:'—', txt:'Reputação do comandante vencedor, sobreviventes, recursos e prisioneiros (botão "Encerrar batalha").'}
     ]},
     {grupo:'Dar ordens', intro:'Teste de Guerra do comandante (Comandar ajuda) contra a Disciplina da unidade, somada ao modificador da ordem.', itens:[
       {nome:'Sucesso', tipo:'—', txt:'A unidade cumpre a ordem.'},
@@ -20145,13 +20590,53 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'Óleo / água fervente', tipo:'—', txt:'Água: 5 de dano ignorando VA. Óleo: 10 ignorando VA, e se pegar fogo na mesma rodada, +1 por rodada durante 1d6 rodadas.'},
       {nome:'Fogo selvagem', tipo:'—', txt:'7 de dano ignorando armadura (+ por grau) e de novo a cada rodada por 2d6 rodadas. Falha: cai num espaço vizinho; falha crítica: na própria unidade. Quem foge em chamas pode espalhar o fogo.'}
     ]},
+    {grupo:'Guerra naval', intro:'Uma unidade de Navios de Guerra é uma pequena frota de 5 navios: Movimento 60 m, não corre e pode levar outra unidade a bordo. O equipamento naval é regra da casa e fica na ficha da unidade (seção ⚓). Os efeitos "contra navios" valem quando o alvo também é de Navios de Guerra; o app já aplica tudo nas rolagens.', itens:
+      Object.keys(UN_EQUIP_ESPECIAL).filter(k=> UN_EQUIP_ESPECIAL[k].naval).map(k=> ({nome: UN_EQUIP_ESPECIAL[k].nome, tipo: UN_EQUIP_ESPECIAL[k].naval==='mar' ? 'Navios/Marinheiros' : 'Navios', txt: UN_EQUIP_ESPECIAL[k].txt}))
+    },
+    {grupo:'Dragões na batalha', intro:'Regra da casa, vale nas duas versões. O dragão entra em campo pelo botão "Levar ao campo" e age na fase dos heróis (passos 6 e 8), sem precisar de ordem: um ataque em cada fase.', itens:[
+      {nome:'Atacar unidade', tipo:'Maior', txt:'O dragão ataca a unidade inteira, não soldados individuais: Luta (Garras, Mordida) ou Pontaria (Baforada) contra a Defesa da unidade. O dano × graus, menos o VA da unidade, sai da Saúde dela. Ele não sofre o +20 de Defesa que unidades têm contra personagens.'},
+      {nome:'Baforada', tipo:'Maior', txt:'Contra fogo de dragão a unidade usa só metade do VA. Garras e Mordida pedem o dragão no Chão ou em altitude Baixa; a Baforada alcança de qualquer altitude.'},
+      {nome:'Unidades contra o dragão', tipo:'—', txt:'A unidade ganha +2D (alvo individual) e rola contra a Defesa do dragão. Chão: Luta e Pontaria alcançam. Baixa: só Pontaria. Alta: só unidades com escorpiões (como os Escorpiões de convés) e outros dragões.'},
+      {nome:'Dano no dragão', tipo:'—', txt:'O dano da unidade (base × graus) vai para a ficha do dragão, que desconta o VA dele e permite usar ferimentos e lesões como sempre.'},
+      {nome:'Cavaleiro', tipo:'—', txt:'Para comandar o dragão e não cair, use "Cavaleiro de dragão (no ar)" do Guia de Combate.'}
+    ]},
     {grupo:'Consequências', intro:'Ao encerrar a batalha no app, a tabela de Sobreviventes é rolada para cada unidade.', itens:[
-      {nome:'Glória', tipo:'—', txt:'Vencedor: 1 (até 3 unidades derrotadas), 2 (3–6), 3 (7–9), 4 (10+), mais +1/+2/+3 por desvantagem numérica de 3:2, 2:1 ou 3:1. O perdedor ganha 1 por ter lutado.'},
+      {nome:'Reputação', tipo:'—', txt:'Regra da mesa (no lugar da Glória): o comandante do lado vencedor ganha 1d4 + 2 (conflito menor), 1d6 + 2 (médio) ou 1d8 + 2 (maior) em Renome ou Infâmia. O porte é escolhido ao criar a batalha.'},
       {nome:'Sobreviventes', tipo:'—', txt:'1d6 por unidade (−1 por desorganização depois da primeira), cruzado com a condição final: o treinamento pode subir, cair, ou a unidade é destruída por baixas e deserções.'},
       {nome:'Recursos', tipo:'—', txt:'O perdedor pode perder Defesa (fortaleza tomada), Lei (1d6), População (1d6) e Riqueza (2d6); o vencedor que ocupa ganha parte disso e precisa manter tropas lá por 3 meses.'},
       {nome:'Prisioneiros', tipo:'—', txt:'O vencedor decide o destino dos capturados; o resgate costuma ser 1 de Riqueza por graduação de Status. Pontos de Destino podem ser queimados para evitar a morte.'}
     ]}
   ];
+  /* Guia da Guerra Simplificada: só o essencial, sem regras avançadas, terreno, clima, cerco nem consequências para a casa */
+  const GUIA_GUERRA_SIMPLES = (()=>{
+    const pega = (g)=> GUIA_GUERRA.find(x=> x.grupo===g);
+    const copia = (g, filtro, extra)=>{ const G0 = pega(g); return Object.assign({}, G0, extra||{}, {itens: G0.itens.filter(filtro || (()=> true))}); };
+    const trocaTxt = {
+      '1. Campo de batalha': 'O narrador descreve o lugar da batalha e quem está de cada lado.',
+      '2. Posicionamento': 'O defensor põe uma unidade, depois o atacante, alternando. Depois os comandantes (atacante primeiro) e por fim os heróis e dragões (defensor primeiro).',
+      '6. Primeiras ações dos jogadores': 'Heróis fora de unidades agem (abdicar do comando ou atacar uma unidade); dragões fazem um ataque. Comandantes não agem.',
+      '8. Segundas ações dos jogadores': 'Heróis e dragões agem de novo.',
+      '11. Consequências': 'Reputação do comandante vencedor e +20 XP para cada unidade que sobreviveu (botão "Encerrar batalha").'
+    };
+    const passos = copia('Passos da batalha', it=> !/^5\./.test(it.nome));
+    passos.itens = passos.itens.map(it=> trocaTxt[it.nome] ? Object.assign({}, it, {txt: trocaTxt[it.nome]}) : it);
+    return [
+      copia('Fundamentos'),
+      copia('Ficha da unidade'),
+      passos,
+      copia('Dar ordens', it=> it.nome!=='Personagem dentro da unidade'),
+      copia('Ordens básicas'),
+      copia('Ações dos heróis', it=> ['Abdicar do comando','Atacar unidade'].includes(it.nome), {intro:'Na versão simplificada, um herói fora das unidades só pode fazer duas coisas nos passos 6 e 8, além das ações normais de combate:'}),
+      copia('Dano e moral', it=> it.nome!=='Personagem dentro da unidade'),
+      copia('Guerra naval'),
+      copia('Dragões na batalha'),
+      {grupo:'Consequências', intro:'Ao encerrar a batalha no app, tudo isto é aplicado sozinho.', itens:[
+        {nome:'Reputação', tipo:'—', txt:'O comandante do lado vencedor ganha 1d4 + 2 (conflito menor), 1d6 + 2 (médio) ou 1d8 + 2 (maior) em Renome ou Infâmia. O porte é escolhido ao criar a batalha.'},
+        {nome:'XP das unidades', tipo:'—', txt:'O treinamento não muda: cada unidade que não foi destruída ganha +20 XP de evolução, gasto em "Evoluir Unidade" na ficha simplificada. As destruídas ficam marcadas como destruídas.'},
+        {nome:'Prisioneiros', tipo:'—', txt:'O vencedor decide o destino dos capturados. Pontos de Destino podem ser queimados para evitar a morte.'}
+      ]}
+    ];
+  })();
 
   /* ============ inicialização ============ */
   session = loadSession();
