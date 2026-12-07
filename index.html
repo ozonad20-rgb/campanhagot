@@ -2882,10 +2882,13 @@ window.gdtEncaixarNoLimite = function(url, limite){
   .fw-filtro{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;padding:.45rem 0;border-bottom:1px solid var(--line);}
   .fw-filtro .chip span{font-size:.72rem;opacity:.75;margin-left:.2rem;}
   .fw-rot{font-family:var(--f-ui);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);min-width:52px;}
-  .fw-grade{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;padding:.7rem .1rem;align-content:start;}
-  .fw-item{position:relative;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;background:#120c08;aspect-ratio:1/1;transition:border-color .12s, transform .12s;}
-  .fw-item img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .15s;}
-  .fw-item:hover{transform:translateY(-2px);}
+  /* uma imagem embaixo da outra, inteira e grande o bastante para reconhecer; rola para baixo */
+  .fw-grade{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:1rem;padding:.9rem .4rem;}
+  .fw-item{position:relative;flex:none;width:min(620px,100%);height:auto;min-height:0;max-height:none;padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;background:#120c08;transition:border-color .12s, box-shadow .12s;}
+  .fw-item img{width:100%;height:auto;max-height:72vh;object-fit:contain;display:block;margin:0 auto;transition:filter .15s;}
+  .fw-item:hover{border-color:rgba(214,170,90,.45);}
+  .fw-item .fw-num{width:38px;height:38px;font-size:1.1rem;top:10px;right:10px;}
+  .fw-item .fw-leg{font-size:.85rem;padding:.5rem .7rem;}
   .fw-item.on{border-color:var(--gold-bright);box-shadow:0 0 0 2px rgba(243,197,69,.35);}
   .fw-item.on img{filter:brightness(.85);}
   .fw-num{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--gold-bright);color:#1b1206;font-family:var(--f-ui);font-weight:700;font-size:.85rem;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.6);}
@@ -4852,6 +4855,14 @@ window.gdtEncaixarNoLimite = function(url, limite){
       try{ torneioVerificarFichas(); }catch(e){ console.error(e); }
       renderFichasList();
       try{ if(document.getElementById('paneRecompensas').classList.contains('active')) renderRecompensasHistorico(); }catch(e){ console.error(e); }
+      try{
+        Object.keys(fichasCache).forEach(fid=>{
+          const fd = fichasCache[fid];
+          if(fd.tipo!=='dragao' || !(session.role==='mestre' || fd.ownerName===session.playerName)) return;
+          const armas = dragaoArmasDesatualizadas(fd);
+          if(armas){ fd.armas = armas; fichasCol().doc(fid).set({armas}, {merge:true}).catch(()=>{}); }
+        });
+      }catch(e){ console.error(e); }
       if(currentEditingId && fichasCache[currentEditingId]) refreshEditorReadonlyBits();
       /* mantém a ficha resumida das abas Combate e Intriga sempre em dia com a ficha completa
          (nome, stats, habilidades, armas, qualidades, ferimentos/lesões etc.), sem precisar
@@ -5313,13 +5324,37 @@ window.gdtEncaixarNoLimite = function(url, limite){
      Baforada) — não são mais compradas com XP, escalam sozinhas conforme a idade do dragão.
      Garras = ação menor; Mordida = ação maior; Baforada = ação maior, Área, Longo Alcance,
      recarrega em 1d3+1 turnos depois de usada. */
+  /* Rebalanceado (dez/2026): a idade já pesa no XP e no teto das habilidades, então o bônus das
+     armas naturais cresce devagar — antes ele dobrava a cada idade e um grupo de dragões mais novos
+     não tinha como ferir um Ancião. */
   const DRAGAO_ARMAS_NATURAIS_POR_IDADE = {
-    'Pequeno':  {garra:1, mordida:2, baforada:0},
+    'Pequeno':  {garra:2, mordida:3, baforada:3},
     'Jovem':    {garra:2, mordida:4, baforada:4},
-    'Adulto':   {garra:3, mordida:6, baforada:8},
-    'Veterano': {garra:4, mordida:8, baforada:12},
-    'Ancião':   {garra:5, mordida:10, baforada:16}
+    'Adulto':   {garra:3, mordida:4, baforada:5},
+    'Veterano': {garra:3, mordida:5, baforada:6},
+    'Ancião':   {garra:4, mordida:5, baforada:7}
   };
+  /* vantagens de graça na criação, pra os dragões mais novos conseguirem fazer frente aos velhos */
+  const DRAGAO_VANTAGENS_GRATIS_IDADE = {'Pequeno':2, 'Jovem':1};
+  /* Brechas: ao atacar um dragão MAIS VELHO, o dragão menor ganha +1B por idade de diferença */
+  function dragaoBrechasBonus(atacante, alvo){
+    if(!atacante || !alvo || atacante.tipo!=='dragao' || alvo.tipo!=='dragao') return 0;
+    const ia = DRAGAO_IDADES.indexOf(atacante.idade), ib = DRAGAO_IDADES.indexOf(alvo.idade);
+    return (ia>=0 && ib>ia) ? ib-ia : 0;
+  }
+  /* dragões já criados: Garras, Mordida e Baforada são recalculadas pela tabela nova (o resto da
+     arma — qualidades, especialidade — fica como está) */
+  function dragaoArmasDesatualizadas(f){
+    if(!f || f.tipo!=='dragao' || !Array.isArray(f.armas)) return null;
+    const novas = armasNaturaisDragao(f.idade);
+    let mudou = false;
+    const armas = f.armas.map(a=>{
+      const n = novas.find(x=> x.nome===a.nome);
+      if(!n || String(a.dano||'').replace(/\s/g,'')===n.dano) return a;
+      mudou = true; return Object.assign({}, a, {dano: n.dano});
+    });
+    return mudou ? armas : null;
+  }
   const DRAGAO_ARMAS_NATURAIS_NOMES = ['Garras','Mordida','Baforada'];
   /* Resistência ao Fogo (regra da casa): dragões NÃO são imunes a fogo, mas suas escamas aguentam
      muito calor. Contra Baforada e outras chamas, o dragão usa VA + Resistência ao Fogo.
@@ -5689,7 +5724,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
       especialidadesCompradas:{},
       desvantagensEscolhidas:[],
       vantagensEscolhidas:[],
-      vantagemGratisNome: null // nome da vantagem ganha de graça por ter escolhido ≥1 desvantagem
+      vantagensGratis: [] // vantagens de graça: 1 por ter escolhido ≥1 desvantagem + as da idade (Pequeno 2, Jovem 1)
     };
     HABILIDADES_DRAGAO.forEach(h=>{ wizStateDragao.habilidadesCompradas[h] = 2; });
     renderWizardDragao();
@@ -6021,11 +6056,18 @@ window.gdtEncaixarNoLimite = function(url, limite){
     const info = DRAGAO_IDADE_INFO[faixa]||DRAGAO_IDADE_INFO['Adulto'];
     return info.xpVantagens + wizStateDragao.desvantagensEscolhidas.length*15;
   }
-  function wizDragaoTemVantagemGratisDisponivel(){
-    return wizStateDragao.desvantagensEscolhidas.length >= 1;
+  function wizDragaoGratisMax(){
+    return (wizStateDragao.desvantagensEscolhidas.length >= 1 ? 1 : 0) + (DRAGAO_VANTAGENS_GRATIS_IDADE[wizStateDragao.idade]||0);
+  }
+  function wizDragaoTemVantagemGratisDisponivel(){ return wizDragaoGratisMax() > 0; }
+  function wizDragaoGratisLista(){
+    const nomes = wizStateDragao.vantagensEscolhidas.map(v=> v.nome);
+    const l = (wizStateDragao.vantagensGratis||[]).filter(n=> nomes.includes(n)).slice(0, wizDragaoGratisMax());
+    wizStateDragao.vantagensGratis = l; return l;
   }
   function wizDragaoGastoVantagens(){
-    return wizStateDragao.vantagensEscolhidas.reduce((s,v)=> s + (v.nome===wizStateDragao.vantagemGratisNome ? 0 : (v.custo||0)), 0);
+    const gr = wizDragaoGratisLista();
+    return wizStateDragao.vantagensEscolhidas.reduce((s,v)=> s + (gr.includes(v.nome) ? 0 : (v.custo||0)), 0);
   }
   function wizardDragaoStep6Html(){
     const faixa = wizStateDragao.idade;
@@ -6037,10 +6079,10 @@ window.gdtEncaixarNoLimite = function(url, limite){
     const temGratis = wizDragaoTemVantagemGratisDisponivel();
     return `
       <p class="wizard-intro">Idade: <strong style="color:var(--gold-bright);">${faixa}</strong> — XP disponível pra Vantagens de Dragão: <strong style="color:var(--gold-bright);">${pool}</strong>${wizStateDragao.desvantagensEscolhidas.length?` (${DRAGAO_IDADE_INFO[faixa].xpVantagens} base + ${wizStateDragao.desvantagensEscolhidas.length*15} de desvantagens)`:''}. Garras, Mordida e Baforada já são automáticas (escalam com a idade) — aqui o dragão investe em armadura natural, voo, instinto e outras vantagens exclusivas.</p>
-      ${temGratis ? `<p class="wizard-intro" style="color:var(--gold-bright);">🎁 Como você escolheu ao menos 1 desvantagem, pode marcar 1 das vantagens já escolhidas abaixo como grátis (não gasta XP).</p>` : ''}
+      ${temGratis ? `<p class="wizard-intro" style="color:var(--gold-bright);">🎁 Vantagens grátis: <b>${wizDragaoGratisLista().length} / ${wizDragaoGratisMax()}</b> — ${[DRAGAO_VANTAGENS_GRATIS_IDADE[faixa] ? `${DRAGAO_VANTAGENS_GRATIS_IDADE[faixa]} por ser ${faixa}` : '', wizStateDragao.desvantagensEscolhidas.length ? '1 por ter escolhido desvantagem' : ''].filter(Boolean).join(' + ')}. Escolha a vantagem e clique em 🎁 para ela não gastar XP.</p>` : ''}
       <div class="wizard-xp-tracker ${restante<0?'estourado':''}">XP gasto: <strong>${gasto}</strong> / ${pool} — ${restante>=0?`restam ${restante}`:`estourou em ${-restante}`}</div>
       ${escolhidas.length ? `<div class="wizard-escolhidos-lista">${escolhidas.map((v,i)=> {
-        const ehGratis = v.nome===wizStateDragao.vantagemGratisNome;
+        const ehGratis = wizDragaoGratisLista().includes(v.nome);
         return `<span class="wizard-escolhido-tag" style="${ehGratis?'border-color:var(--gold-bright);':''}">${escapeHtml(v.nome)} (${ehGratis?'🎁 Grátis':`${v.custo} XP`}) ${temGratis?`<button data-wdvant-gratis="${escapeHtml(v.nome)}" title="${ehGratis?'Remover grátis':'Tornar grátis'}" style="margin-left:.2rem;">${ehGratis?'↩️':'🎁'}</button>`:''}<button data-wdvant-remover="${i}" title="Remover">×</button></span>`;
       }).join('')}</div>` : ''}
       ${Object.keys(DRAGAO_VANTAGENS_CATALOGO).map(categoria=>{
@@ -6082,7 +6124,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
       const [categoria, nome] = btn.dataset.wdvantToggle.split('|');
       const idx = wizStateDragao.vantagensEscolhidas.findIndex(v=> v.nome===nome);
       if(idx>=0){
-        if(wizStateDragao.vantagemGratisNome===nome) wizStateDragao.vantagemGratisNome = null;
+        wizStateDragao.vantagensGratis = (wizStateDragao.vantagensGratis||[]).filter(n=> n!==nome);
         wizStateDragao.vantagensEscolhidas.splice(idx,1);
       }
       else {
@@ -6090,21 +6132,27 @@ window.gdtEncaixarNoLimite = function(url, limite){
         const custo = v.custo||0;
         const gasto = wizDragaoGastoVantagens();
         const pool = wizDragaoXpVantagensPool();
-        if(gasto + custo > pool){ toast('XP insuficiente pra essa vantagem.'); return; }
+        /* sem XP, mas com vantagem grátis sobrando: entra já como grátis */
+        const gratisSobrando = wizDragaoGratisLista().length < wizDragaoGratisMax();
+        if(gasto + custo > pool && !gratisSobrando){ toast('XP insuficiente pra essa vantagem.'); return; }
         wizStateDragao.vantagensEscolhidas.push({nome:v.nome, categoria, efeito:v.efeito, custo, arma:v.arma||null, bonusDefesa:v.bonusDefesa||0, bonusSaude:v.bonusSaude||0, bonusValorArmadura:v.bonusValorArmadura||0});
+        if(gasto + custo > pool) wizStateDragao.vantagensGratis = wizDragaoGratisLista().concat([v.nome]);
       }
       renderWizardDragao();
     }));
     document.querySelectorAll('[data-wdvant-gratis]').forEach(btn=> btn.addEventListener('click', (ev)=>{
       ev.stopPropagation();
       const nome = btn.dataset.wdvantGratis;
-      wizStateDragao.vantagemGratisNome = (wizStateDragao.vantagemGratisNome===nome) ? null : nome;
+      const gr = wizDragaoGratisLista();
+      if(gr.includes(nome)) wizStateDragao.vantagensGratis = gr.filter(n=> n!==nome);
+      else if(gr.length >= wizDragaoGratisMax()){ toast(`Este dragão só tem ${wizDragaoGratisMax()} vantagem(ns) grátis.`); return; }
+      else wizStateDragao.vantagensGratis = gr.concat([nome]);
       renderWizardDragao();
     }));
     document.querySelectorAll('[data-wdvant-remover]').forEach(btn=> btn.addEventListener('click', ()=>{
       const idx = parseInt(btn.dataset.wdvantRemover,10);
       const v = wizStateDragao.vantagensEscolhidas[idx];
-      if(v && wizStateDragao.vantagemGratisNome===v.nome) wizStateDragao.vantagemGratisNome = null;
+      if(v) wizStateDragao.vantagensGratis = (wizStateDragao.vantagensGratis||[]).filter(n=> n!==v.nome);
       wizStateDragao.vantagensEscolhidas.splice(idx,1);
       renderWizardDragao();
     }));
@@ -11949,6 +11997,9 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       const e = espNome ? getEspecialidadesList(f, hab).find(x=> normTxt(x.nome)===normTxt(espNome)) : null;
       let bonus = e ? Math.min(e.bonus||1, grad) : 0;
       let penDados = 0;
+      { const alvoB = alvos.find(x=> x.id===st.alvo); const fb = alvoB && alvoB.fichaId ? fichasCache[alvoB.fichaId] : null;
+        const br = dragaoBrechasBonus(f, fb);
+        if(br){ bonus += br; avisos.push(`🐉 Brechas: +${br}B por atacar um dragão ${br>1?br+' idades':'uma idade'} mais velho.`); } }
       if(treino){
         bonus -= treino;
         avisos.push(`Arma exige treinamento ${treino}B: −${treino} dado(s) de bônus.`);
@@ -12131,6 +12182,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         atacanteId, atacanteNome: f.nome||'Alguém', alvoId: alvoE.id, alvoFichaId: alvoE.fichaId||null, alvoNome: alvoE.nome,
         armaNome: at.nome, total, defesa, graus, acertou: graus>0, danoBase: at.dano, perfurante: at.perf, danoBruto,
         fogo: armaUsada ? ehAtaqueDeFogo(armaUsada.nome, armaUsada.qualidades) : ehAtaqueDeFogo(at.nome),
+        deDragao: f.tipo==='dragao',
         rolls, descartados: Array.from(discarded), por: session.playerName, clientTime: Date.now(), veneno: venInfo
       });
       fechar();
@@ -12196,9 +12248,14 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       perf: ataque ? (ataque.perfurante||0) : 0,
       danoDireto: '',
       fogo: !!(ataque && ataque.fogo),
-      va: (ataque && ataque.fogo) ? vaContraFogo(f) : vaFicha(f),
+      dvd: !!(ataque && ataque.deDragao) && f.tipo==='dragao',
+      va: 0,
       fer: 0, lesao: false
     };
+    /* VA: fogo de dragão usa VA + Resistência (dragão) ou metade do VA (os demais); garras, dentes
+       e fogo de OUTRO DRAGÃO atravessam escamas: contra dragão, esse VA conta pela metade */
+    const vaPara = (ff)=>{ let v = st.fogo ? vaContraFogo(ff) : vaFicha(ff); if(st.dvd && ff.tipo==='dragao') v = Math.floor(v/2); return v; };
+    st.va = vaPara(f);
     if(ataque && ataque.semArmadura) st.va = 0;
     if(ven){ st.direto = true; st.danoDireto = ven.dano||0; st.va = 0; }
     if(ataque && ataque.danoDireto!=null){ st.direto = true; st.danoDireto = ataque.danoDireto; }
@@ -12248,6 +12305,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           <button type="button" class="seg-btn ${st.direto?'on':''}" data-direto="1">Dano direto</button>
         </div>
         ${ven || (ataque && ataque.semArmadura) ? '' : `<label class="chk-linha" title="Dragões somam a Resistência ao Fogo ao VA; os demais usam só metade do VA da armadura"><input type="checkbox" data-fogo ${st.fogo?'checked':''}> 🔥 Fogo de dragão ${st.fogo ? `<span class="muted">— ${f.tipo==='dragao' ? `VA ${vaFicha(f)} + Resistência ao Fogo ${resFogoDragao(f)}` : `metade do VA da armadura (${vaFicha(f)} → ${Math.floor(vaFicha(f)/2)})`}</span>` : ''}</label>`}
+        ${ven || (ataque && ataque.semArmadura) || f.tipo!=='dragao' ? '' : `<label class="chk-linha" title="Garras, dentes e fogo de outro dragão atravessam escamas"><input type="checkbox" data-dvd ${st.dvd?'checked':''}> 🐉 Atacado por outro dragão ${st.dvd ? `<span class="muted">— a armadura conta pela metade</span>` : ''}</label>`}
         ${st.direto ? `
         <div class="atk-grid">
           <div><label>Dano recebido (antes da armadura)</label><input type="number" class="num" data-c="danoDireto" value="${st.danoDireto}"></div>
@@ -12294,7 +12352,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       box.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', ()=> fechar(true)));
       box.querySelectorAll('[data-direto]').forEach(b=> b.addEventListener('click', ()=>{ st.direto = b.dataset.direto==='1'; render(); }));
       box.querySelectorAll('[data-c]').forEach(inp=> inp.addEventListener('change', ()=>{ st[inp.dataset.c] = inp.value; render(); }));
-      const cbFogo = box.querySelector('[data-fogo]'); if(cbFogo) cbFogo.addEventListener('change', ()=>{ const ff = fichasCache[fichaId]||f; st.fogo = cbFogo.checked; st.va = st.fogo ? vaContraFogo(ff) : vaFicha(ff); render(); });
+      const cbFogo = box.querySelector('[data-fogo]'); if(cbFogo) cbFogo.addEventListener('change', ()=>{ const ff = fichasCache[fichaId]||f; st.fogo = cbFogo.checked; st.va = vaPara(ff); render(); });
+      const cbDvd = box.querySelector('[data-dvd]'); if(cbDvd) cbDvd.addEventListener('change', ()=>{ const ff = fichasCache[fichaId]||f; st.dvd = cbDvd.checked; st.va = vaPara(ff); render(); });
       box.querySelectorAll('[data-fer]').forEach(b=> b.addEventListener('click', ()=>{ st.fer = Math.max(0, calcular().ferUsados + parseInt(b.dataset.fer,10)); render(); }));
       const les = box.querySelector('[data-lesao]'); if(les) les.addEventListener('change', ()=>{ st.lesao = les.checked; if(st.lesao) st.fer = 0; render(); });
       const ap = box.querySelector('[data-aplicar]');
@@ -14677,7 +14736,10 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'Teste de queda', tipo:'Nenhuma ação', acao:'montQueda', txt:'Sempre que o dragão sofre um ferimento ou uma lesão, ou uma manobra falha: Agilidade (Equilíbrio) Desafiadora (9); Formidável (12) se o dragão foi derrubado, atingido por escorpião ou teve falha crítica. Sela de correntes: +2D. Falhou: no Chão, cai ao lado do dragão; na Baixa, 3d6 de dano sem armadura; na Alta, 10d6 de dano sem armadura.'},
       {nome:'Montar e desmontar', tipo:'Menor', txt:'Só com o dragão pousado. Prender ou soltar as correntes da sela é mais uma ação menor. Saltar de um dragão em altitude Baixa é Atletismo (Saltar) Formidável (12), com 3d6 de dano se falhar.'},
       {nome:'Vínculo', tipo:'—', acao:'montVinculo', txt:'Fora do combate: Lidar com Animais (Dragões) contra a Vontade passiva do dragão (Vontade × 4): −3 Fleumático, +3 Melancólico, +6 Colérico, +6 se ele já tem cavaleiro. 2+ graus: vínculo formado. 1 grau: tolera, mas não obedece. Falha por 5 ou mais: ataca. Sangue do Dragão dá +1D; dragão Indomável dá −2D.'},
-      {nome:'Fogo de dragão', tipo:'—', txt:'Dragões não são imunes: contra fogo, usam VA + Resistência ao Fogo (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6, mais vantagens). Os demais usam só metade do VA da armadura. Marque "Fogo de dragão" ao receber o dano — a Baforada já vem marcada.'}
+      {nome:'Fogo de dragão', tipo:'—', txt:'Dragões não são imunes: contra fogo, usam VA + Resistência ao Fogo (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6, mais vantagens). Os demais usam só metade do VA da armadura. Marque "Fogo de dragão" ao receber o dano — a Baforada já vem marcada.'},
+      {nome:'Dragão contra dragão', tipo:'—', txt:'Garras, dentes e fogo de dragão atravessam escamas: contra o ataque de outro dragão, o VA do dragão atingido (ou o VA + Resistência, no fogo) conta pela metade. A tela de dano já marca "Atacado por outro dragão".'},
+      {nome:'Brechas', tipo:'—', txt:'Um dragão que ataca outro MAIS VELHO ganha +1B por idade de diferença (um Pequeno contra um Ancião rola +4B): o menor é mais ágil e acha as falhas nas escamas. O app soma sozinho no ataque.'},
+      {nome:'Idade e poder', tipo:'—', txt:'No 1 contra 1 o dragão mais velho vence quase sempre; em grupo, os mais novos têm chance. Bônus das armas naturais — Garras/Mordida/Baforada: Pequeno +2/+3/+3, Jovem +2/+4/+4, Adulto +3/+4/+5, Veterano +3/+5/+6, Ancião +4/+5/+7. Na criação, Pequenos ganham 2 vantagens grátis e Jovens, 1.'}
     ]}
   ];
   /* Guia de Intriga — dividido por assunto, com explicação do que é cada peça do sistema
@@ -18338,6 +18400,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       const tagsMap = {}; base.forEach(i=> i.tags.forEach(t=>{ const k = normTxt(t.nome); (tagsMap[k] = tagsMap[k] || {nome:t.nome, cor:t.cor, n:0}).n++; }));
       const semTag = base.filter(i=> !i.tags.length).length;
       const cont = (pid)=> imagens.filter(i=> i.pasta===pid).length;
+      /* lista vertical longa: guarda a rolagem para não voltar ao topo a cada clique */
+      const gradeAntes = box.querySelector('.fw-grade'); const rolagemFw = gradeAntes ? gradeAntes.scrollTop : 0;
       box.innerHTML = `
         <div class="ui-dialog-head"><h3>✨ Fashion Week</h3><span class="muted fw-sub">Escolha as imagens, na ordem em que quer mostrar, e apresente à mesa.</span><button class="icon-btn" data-x>✕</button></div>
         <div class="fw-filtro"><span class="fw-rot">Pastas</span>
@@ -18357,6 +18421,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           <label class="fw-como">Apresentar como <select data-fwcomo>${opcoesComo.map(([id,n])=> `<option value="${id}" ${id===como?'selected':''}>${escapeHtml(n)}</option>`).join('')}</select></label>
           <button type="button" class="btn primary" data-fwapresentar ${sel.length?'':'disabled'}>✨ Apresentar${sel.length?` (${sel.length})`:''}</button>
         </div>`;
+      { const g2 = box.querySelector('.fw-grade'); if(g2 && rolagemFw) g2.scrollTop = rolagemFw; }
       box.querySelector('[data-x]').addEventListener('click', fechar);
       box.querySelectorAll('[data-fwpasta]').forEach(b=> b.addEventListener('click', ()=>{ const k = b.dataset.fwpasta; if(k==='__todas') filtroPastas.clear(); else if(filtroPastas.has(k)) filtroPastas.delete(k); else filtroPastas.add(k); render(); }));
       box.querySelectorAll('[data-fwtag]').forEach(b=> b.addEventListener('click', ()=>{ const k = b.dataset.fwtag; if(filtroTags.has(k)) filtroTags.delete(k); else filtroTags.add(k); render(); }));
