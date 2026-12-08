@@ -5476,7 +5476,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
   const DRAGAO_VANTAGENS_GRATIS_IDADE = {'Pequeno':2, 'Jovem':1};
   /* Movimento básico dos dragões (no ar), por idade — humanos têm 4 m. O Vôo (corrida) é 4× isso,
      e cada 2B em Voar soma +1 m ao Movimento, como Correr para humanos. */
-  const DRAGAO_MOVIMENTO_IDADE = {'Pequeno':5, 'Jovem':6, 'Adulto':8, 'Veterano':9, 'Ancião':10};
+  const DRAGAO_MOVIMENTO_IDADE = {'Pequeno':10, 'Jovem':9, 'Adulto':8, 'Veterano':7, 'Ancião':6}; // quanto mais velho (e pesado), mais lento
   function movimentoBase(f, isDragao){ return isDragao ? (DRAGAO_MOVIMENTO_IDADE[f.idade] || 8) : 4; }
   /* B em Correr (humanos) / Voar (dragões): vem só da especialidade de Atletismo */
   function bonusCorrida(f, isDragao){
@@ -14988,7 +14988,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'Fogo de dragão', tipo:'—', txt:'Dragões não são imunes: contra fogo, usam VA + Resistência ao Fogo (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6, mais vantagens). Os demais usam só metade do VA da armadura. Marque "Fogo de dragão" ao receber o dano — a Baforada já vem marcada.'},
       {nome:'Dragão contra dragão', tipo:'—', txt:'Garras, dentes e fogo de dragão atravessam escamas: contra o ataque de outro dragão, o VA do dragão atingido (ou o VA + Resistência, no fogo) conta pela metade. A tela de dano já marca "Atacado por outro dragão".'},
       {nome:'Brechas', tipo:'—', txt:'Um dragão que ataca outro MAIS VELHO ganha +1B por idade de diferença (um Pequeno contra um Ancião rola +4B): o menor é mais ágil e acha as falhas nas escamas. O app soma sozinho no ataque.'},
-      {nome:'Idade e poder', tipo:'—', txt:'No 1 contra 1 o dragão mais velho vence quase sempre; em grupo, os mais novos têm chance. Bônus das armas naturais — Garras/Mordida/Baforada: Pequeno +2/+3/+3, Jovem +2/+4/+4, Adulto +3/+4/+5, Veterano +3/+5/+6, Ancião +4/+5/+7. Na criação, Pequenos ganham 2 vantagens grátis e Jovens, 1. Movimento no ar: Pequeno 5 m, Jovem 6 m, Adulto 8 m, Veterano 9 m, Ancião 10 m (Vôo = 4×; cada 2B em Voar soma +1 m).'}
+      {nome:'Idade e poder', tipo:'—', txt:'No 1 contra 1 o dragão mais velho vence quase sempre; em grupo, os mais novos têm chance. Bônus das armas naturais — Garras/Mordida/Baforada: Pequeno +2/+3/+3, Jovem +2/+4/+4, Adulto +3/+4/+5, Veterano +3/+5/+6, Ancião +4/+5/+7. Na criação, Pequenos ganham 2 vantagens grátis e Jovens, 1. Movimento: Pequeno 10 m, Jovem 9 m, Adulto 8 m, Veterano 7 m, Ancião 6 m — quanto mais velho e pesado, mais lento (Vôo = 4×; cada 2B em Voar soma +1 m).'}
     ]}
   ];
   /* Guia de Intriga — dividido por assunto, com explicação do que é cada peça do sistema
