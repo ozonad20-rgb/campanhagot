@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Guerra dos Tronos RPG — Gerenciador de Campanha</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d140c'/%3E%3Cg fill='%23f3c545'%3E%3Cpath d='M14 30 L16 6 L19 28 L22 10 L25 26 L28 4 L32 24 L36 4 L39 26 L42 10 L45 28 L48 6 L50 30 Z'/%3E%3Crect x='17' y='24' width='30' height='16' rx='2'/%3E%3Crect x='9' y='32' width='9' height='10' rx='2'/%3E%3Crect x='46' y='32' width='9' height='10' rx='2'/%3E%3Crect x='11' y='40' width='42' height='7' rx='2'/%3E%3Crect x='13' y='47' width='6' height='12' rx='1'/%3E%3Crect x='45' y='47' width='6' height='12' rx='1'/%3E%3C/g%3E%3Crect x='22' y='28' width='20' height='9' rx='1' fill='%238a2020'/%3E%3C/svg%3E">
 <script>
 /* ============ rolagem preservada ao redesenhar ============
    Quase toda tela do app se redesenha com innerHTML (inclusive ao excluir um item da lista).
@@ -435,6 +436,107 @@ window.gdtEncaixarNoLimite = function(url, limite){
   .wizard-qual-detail{font-size:.826rem;color:var(--muted);padding:.4rem 0 0 1.4em;line-height:1.4;}
   .roll-visibility-toggle{display:flex;gap:.3rem;}
   .roll-visibility-toggle .btn{padding:.3rem .6rem;font-size:.85rem;margin:0;}
+
+  /* ===== Calendário ===== */
+  #paneCalendario{overflow:auto;}
+  #calendarioWrap{padding:1rem 1.2rem 2rem;max-width:1300px;margin:0 auto;}
+  .cal-topo{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem;}
+  .cal-topo .titulo-secao{margin:0;}
+  .cal-layout{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:1rem;align-items:start;}
+  .cal-layout > *{min-width:0;}
+  .cal-col{display:flex;flex-direction:column;gap:1rem;}
+  .cal-col .panel-box{margin:0;}
+  .cal-hoje{text-align:center;}
+  .cal-hoje-rot{font-family:var(--f-ui);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .cal-hoje-rot b{color:var(--gold-bright);}
+  .cal-hoje-data{font-family:var(--f-ui);font-size:1.45rem;color:var(--gold-bright);margin:.35rem 0 .1rem;line-height:1.25;}
+  .cal-hoje-ano{font-size:1.05rem;color:#e8dcc0;}
+  .cal-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem;margin:.7rem 0 .2rem;}
+  .cal-chip{font-family:var(--f-ui);font-size:.82rem;padding:.2rem .6rem;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.2);}
+  .cal-chip.septo{border-color:var(--gold);color:var(--gold-bright);background:rgba(212,160,23,.12);}
+  .cal-chip.muted{color:var(--muted);}
+  .cal-ctrl{margin-top:.8rem;border-top:1px solid var(--line);padding-top:.6rem;display:flex;flex-direction:column;gap:.4rem;}
+  .cal-ctrl-lin{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;justify-content:center;}
+  .cal-ctrl-lin > span{font-family:var(--f-ui);font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;width:3.4rem;text-align:right;}
+  .cal-form{display:grid;grid-template-columns:1fr 1fr;gap:0 .6rem;text-align:left;}
+  .cal-form label{margin-top:.4rem;}
+  .cal-form input,.cal-form select{font-size:1rem;}
+  .cal-form-bt{grid-column:1/-1;display:flex;justify-content:flex-end;gap:.4rem;margin-top:.6rem;}
+  .cal-reg-linha{display:flex;justify-content:space-between;gap:.5rem;font-size:.88rem;padding:.3rem 0;border-bottom:1px solid rgba(90,74,52,.5);}
+  .cal-reg-linha small{color:var(--muted);flex-shrink:0;}
+  .cal-nav{display:flex;align-items:center;gap:.6rem;margin-bottom:.8rem;}
+  .cal-nav-tit{flex:1;text-align:center;display:flex;flex-direction:column;}
+  .cal-nav-tit b{font-family:var(--f-ui);font-size:1.3rem;color:var(--gold-bright);font-weight:600;}
+  .cal-nav-tit small{color:var(--muted);}
+  .cal-grade{display:flex;flex-direction:column;gap:.5rem;}
+  .cal-semana{display:grid;grid-template-columns:150px 1fr;gap:.6rem;align-items:center;}
+  .cal-fase{display:flex;flex-direction:column;align-items:flex-start;font-family:var(--f-ui);font-size:.9rem;color:#e8dcc0;line-height:1.2;}
+  .cal-fase-ic{font-size:1.4rem;}
+  .cal-fase small{color:var(--muted);font-size:.75rem;}
+  .cal-dias{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.35rem;}
+  .cal-dia{position:relative;aspect-ratio:1/1;min-height:40px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.22);color:#e8dcc0;cursor:pointer;font-family:var(--f-ui);font-size:1rem;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color .15s, background .15s;}
+  .cal-dia:hover{border-color:var(--gold);}
+  .cal-dia.septo{background:rgba(212,160,23,.08);}
+  .cal-septo-ic{position:absolute;top:2px;right:5px;font-size:.7rem;color:var(--gold-bright);}
+  .cal-nota-ic{position:absolute;bottom:3px;right:4px;min-width:15px;height:15px;border-radius:8px;background:var(--crimson);color:#fff;font-size:.65rem;line-height:15px;padding:0 3px;}
+  .cal-dia.antes{opacity:.55;}
+  .cal-dia.vivido{background:rgba(24,122,69,.18);border-color:rgba(38,168,98,.55);}
+  .cal-dia.vivido .cal-num{text-decoration:line-through;text-decoration-color:rgba(38,168,98,.9);text-decoration-thickness:2px;}
+  .cal-dia.hoje{border:2px solid var(--gold-bright);background:rgba(243,197,69,.18);box-shadow:0 0 12px rgba(243,197,69,.35);color:var(--gold-bright);font-weight:700;}
+  .cal-dia.sel{outline:2px dashed #d6c393;outline-offset:2px;}
+  .cal-legenda{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:.8rem;font-size:.8rem;color:var(--muted);font-family:var(--f-ui);}
+  .cal-legenda .lg{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.3rem;vertical-align:-1px;border:1px solid var(--line);}
+  .cal-legenda .lg.hoje{border:2px solid var(--gold-bright);background:rgba(243,197,69,.18);}
+  .cal-legenda .lg.vivido{background:rgba(24,122,69,.35);border-color:rgba(38,168,98,.7);}
+  .cal-legenda .lg.nota{background:var(--crimson);border-radius:50%;}
+  .cal-sel h3{margin-bottom:.15rem;}
+  .cal-nota{padding:.45rem .6rem;border-left:3px solid var(--gold);background:rgba(0,0,0,.18);border-radius:0 6px 6px 0;margin:.35rem 0;white-space:pre-wrap;}
+  .cal-nota small{display:block;color:var(--muted);margin-top:.2rem;font-size:.78rem;}
+  @media (max-width:860px){
+    .cal-layout{grid-template-columns:1fr;}
+    .cal-semana{grid-template-columns:1fr;}
+    .cal-fase{flex-direction:row;align-items:center;gap:.4rem;}
+    .cal-dia{min-height:32px;font-size:.85rem;}
+    .cal-septo-ic{top:0;right:2px;font-size:.55rem;}
+  }
+  /* Relógio de Westeros */
+  .relogio-dialog{max-width:560px;width:96vw;}
+  .rlg-agora{text-align:center;font-family:var(--f-ui);font-size:1.05rem;margin:.2rem 0 .5rem;}
+  .rlg-agora b{color:var(--gold-bright);}
+  .rlg-wrap{display:flex;justify-content:center;}
+  .relogio-svg{width:min(440px,86vw);height:auto;filter:drop-shadow(0 8px 24px rgba(0,0,0,.6));}
+  .rlg-setor{fill:rgba(255,255,255,.02);transition:fill .2s;}
+  .rlg-setor.par{fill:rgba(255,255,255,.045);}
+  .rlg-setor.on{fill:rgba(243,197,69,.2);}
+  .rlg-fina{stroke:rgba(214,195,147,.22);stroke-width:1;}
+  .rlg-grossa{stroke:#d4a017;stroke-width:3.5;stroke-linecap:round;}
+  .rlg-nome{fill:#e8dcc0;paint-order:stroke;stroke:#1a120b;stroke-width:4px;font-family:var(--f-ui);font-size:17px;text-anchor:middle;font-weight:600;letter-spacing:.02em;}
+  .rlg-nome.on{fill:var(--gold-bright);}
+  .rlg-ic{font-size:20px;text-anchor:middle;}
+  .rlg-num-bg{fill:transparent;}
+  .rlg-num{fill:#d6c393;font-family:var(--f-ui);font-size:14px;text-anchor:middle;}
+  .rlg-num-g.on .rlg-num-bg{fill:var(--gold-bright);}
+  .rlg-num-g.on .rlg-num{fill:#1a120b;font-weight:700;}
+  .rlg-num-g.clicavel{cursor:pointer;}
+  .rlg-num-g.clicavel:hover .rlg-num-bg{fill:rgba(243,197,69,.3);}
+  .rlg-ponteiro{stroke:var(--gold-bright);stroke-width:4;stroke-linecap:round;}
+  .rlg-centro{fill:#d4a017;stroke:#1a120b;stroke-width:3;}
+  .rlg-ctrl{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;justify-content:center;margin:.7rem 0 .3rem;}
+  .rlg-ctrl .muted{font-size:.8rem;}
+  .rlg-legenda{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.6rem;}
+  .rlg-legenda > div{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;font-size:.85rem;display:flex;flex-direction:column;}
+  .rlg-legenda > div.on{border-color:var(--gold);background:rgba(243,197,69,.1);}
+  .rlg-legenda small{color:var(--muted);}
+  @media (max-width:560px){ .rlg-legenda{grid-template-columns:1fr 1fr;} }
+  .pd-investidos{margin:.5rem 0 .2rem;display:flex;flex-direction:column;gap:.25rem;}
+  .pd-inv-linha{font-size:.88rem;padding:.35rem .55rem;border:1px dashed rgba(201,156,60,.5);border-radius:6px;background:rgba(201,156,60,.06);}
+  .mont-pd{margin-top:.7rem;padding:.6rem .7rem;border:1px solid rgba(201,156,60,.45);border-radius:8px;background:rgba(201,156,60,.06);}
+  .mont-pd h4{margin:0 0 .3rem;font-size:.95rem;color:var(--gold-bright);}
+  .mont-pd p{margin:.2rem 0;font-size:.88rem;}
+  .mont-pd .btn{margin-top:.4rem;}
+  .mont-morto{color:var(--danger-bright);margin:.3rem 0 0;}
+  .qd-add-linha{flex-wrap:wrap;}
+  .login-actions .qd-add-btn{flex:1 1 170px;min-width:0;white-space:normal;}
   .qd-item{padding:.35rem 0;border-bottom:1px solid var(--line);}
   .qd-row{display:flex;align-items:center;gap:.5rem;cursor:pointer;}
   .qd-toggle-icon{color:var(--muted);font-size:.8rem;transition:transform .15s;flex-shrink:0;width:.9em;}
@@ -3205,6 +3307,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
     <button class="tab-btn" id="tabBtnRecompensas" data-tab="recompensas">🎁 Recompensas</button>
     <button class="tab-btn" id="tabBtnHomebrews" data-tab="homebrews">🛠️ Homebrews</button>
     <button class="tab-btn" id="tabBtnLinhaTempo" data-tab="linhatempo">🕰️ Linha do Tempo</button>
+    <button class="tab-btn" id="tabBtnCalendario" data-tab="calendario">📅 Calendário</button>
     <button class="tab-btn" id="tabBtnDiario" data-tab="diario">📔 Diário</button>
     <button class="tab-btn" id="tabBtnGalerias" data-tab="galerias">🖼️ Galerias</button>
     <button class="tab-btn" id="tabBtnQuadro" data-tab="quadro">🗺️ Quadro de Relações</button>
@@ -3232,6 +3335,9 @@ window.gdtEncaixarNoLimite = function(url, limite){
     </div>
     <div class="tab-pane" id="paneHomebrews">
       <div id="homebrewWrap"></div>
+    </div>
+    <div class="tab-pane" id="paneCalendario">
+      <div id="calendarioWrap"></div>
     </div>
     <div class="tab-pane" id="paneDiario">
       <div id="diarioWrap"></div>
@@ -3790,6 +3896,9 @@ window.gdtEncaixarNoLimite = function(url, limite){
     galeriaImagensAssinandoId = null;
     galeriaImagensCache = {};
     if(unsubHomebrew){ unsubHomebrew(); unsubHomebrew=null; }
+    if(unsubCalendario){ unsubCalendario(); unsubCalendario=null; }
+    if(unsubCalNotas){ unsubCalNotas(); unsubCalNotas=null; }
+    calEstado = null; calNotasCache = {}; calVer = null; calSel = null; calEditando = false;
     currentPastaGaleriaId = null;
     currentPaginaId = null;
     currentLojaId = null;
@@ -3841,6 +3950,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
     subscribeTorneios();
     subscribeUnidades();
     subscribeGuerra();
+    subscribeCalendario();
     subscribeInfluencias();
     subscribePosturas();
   }
@@ -3904,7 +4014,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
   }
 
   /* ============ abas ============ */
-  const TAB_PANE_MAP = { fichas:'paneFichas', iniciativa:'paneIniciativa', intriga:'paneIntriga', loja:'paneLoja', recompensas:'paneRecompensas', homebrews:'paneHomebrews', linhatempo:'paneLinhaTempo', diario:'paneDiario', galerias:'paneGalerias', quadro:'paneQuadro' };
+  const TAB_PANE_MAP = { fichas:'paneFichas', iniciativa:'paneIniciativa', intriga:'paneIntriga', loja:'paneLoja', recompensas:'paneRecompensas', homebrews:'paneHomebrews', linhatempo:'paneLinhaTempo', diario:'paneDiario', calendario:'paneCalendario', galerias:'paneGalerias', quadro:'paneQuadro' };
   function switchTab(tabName){
     const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
     if(!btn || btn.style.display==='none') return;
@@ -3919,6 +4029,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
     if(tabName==='homebrews') renderHomebrewTab();
     if(tabName==='linhatempo') renderLinhaTempoTab();
     if(tabName==='diario') renderDiarioTab();
+    if(tabName==='calendario') renderCalendarioTab();
     if(tabName==='galerias') renderGaleriasTab();
   }
   document.querySelectorAll('.tab-btn').forEach(btn=>{
@@ -4886,28 +4997,32 @@ window.gdtEncaixarNoLimite = function(url, limite){
     const topo = wrap.querySelector('#fichasTopo');
     const conteudo = wrap.querySelector('#fichasConteudo');
     const npcIds = ids.filter(id=> fichasCache[id].tipo==='npcImportante');
-    const idsJogadores = ids.filter(id=> fichasCache[id].tipo!=='npcImportante' && fichasCache[id].ownerName !== session.playerName);
-    const idsMinhas = ids.filter(id=> fichasCache[id].tipo!=='npcImportante' && fichasCache[id].ownerName === session.playerName);
+    const ehPersonagem = id=> fichasCache[id].tipo!=='npcImportante' && fichasCache[id].tipo!=='dragao';
+    const idsJogadores = ids.filter(id=> ehPersonagem(id) && fichasCache[id].ownerName !== session.playerName);
+    const idsMinhas = ids.filter(id=> ehPersonagem(id) && fichasCache[id].ownerName === session.playerName);
+    const idsDragoes = ids.filter(id=> fichasCache[id].tipo==='dragao')
+      .sort((a,b)=> (fichasCache[a].nome||'').localeCompare(fichasCache[b].nome||''));
+    const idsMeusDragoes = idsDragoes.filter(id=> fichasCache[id].ownerName === session.playerName);
     let seg = ehMestre ? fichasSegmento : 'minhas';
-    if(ehMestre && !['npcs','jogadores','minhas','unidades'].includes(seg)) seg = 'npcs';
+    if(ehMestre && !['npcs','jogadores','minhas','dragoes','unidades'].includes(seg)) seg = 'npcs';
 
     topo.innerHTML = ehMestre ? `
       <div class="seg" role="tablist" aria-label="Grupo de fichas">
         <button type="button" role="tab" class="seg-btn ${seg==='npcs'?'on':''}" data-seg="npcs">NPCs <span class="cont">${npcIds.length}</span></button>
         <button type="button" role="tab" class="seg-btn ${seg==='jogadores'?'on':''}" data-seg="jogadores">Jogadores <span class="cont">${idsJogadores.length}</span></button>
         <button type="button" role="tab" class="seg-btn ${seg==='minhas'?'on':''}" data-seg="minhas">Minhas fichas <span class="cont">${idsMinhas.length}</span></button>
+        <button type="button" role="tab" class="seg-btn ${seg==='dragoes'?'on':''}" data-seg="dragoes">🐉 Dragões <span class="cont">${idsDragoes.length}</span></button>
         <button type="button" role="tab" class="seg-btn ${seg==='unidades'?'on':''}" data-seg="unidades">Unidades <span class="cont">${Object.keys(unidadesCache).length}</span></button>
       </div>
       <div class="topbar-fill"></div>
       ${seg==='npcs' ? `<button type="button" class="btn primary" data-acao="novonpc">+ Novo NPC</button>` : ''}
-      ${seg==='minhas' ? `<button type="button" class="btn primary" data-acao="nova">+ Nova ficha</button><button type="button" class="btn" data-acao="dragao">+ Dragão</button>` : ''}
+      ${seg==='minhas' ? `<button type="button" class="btn primary" data-acao="nova">+ Nova ficha</button>` : ''}
+      ${seg==='dragoes' ? `<button type="button" class="btn primary" data-acao="dragao">+ Novo dragão</button>` : ''}
       ${seg==='unidades' ? `<button type="button" class="btn primary" data-acao="unidade">+ Nova unidade</button>` : ''}
     ` : `
       <h2 class="titulo-secao">Minhas fichas</h2>
       <div class="topbar-fill"></div>
-      <button type="button" class="btn primary" data-acao="nova">+ Nova ficha</button>
-      <button type="button" class="btn" data-acao="dragao">+ Dragão</button>
-      <button type="button" class="btn" data-acao="unidade">+ Unidade</button>`;
+      <button type="button" class="btn primary" data-acao="nova">+ Nova ficha</button>`;
     topo.querySelectorAll('[data-seg]').forEach(b=> b.addEventListener('click', ()=>{ setFichasSegmento(b.dataset.seg); renderFichasList(); }));
     topo.querySelectorAll('[data-acao]').forEach(b=> b.addEventListener('click', ()=>{
       const a = b.dataset.acao;
@@ -4925,12 +5040,35 @@ window.gdtEncaixarNoLimite = function(url, limite){
     }
     conteudo.dataset.seg = seg;
     if(seg==='unidades'){ renderUnidadesSegmento(conteudo); return; }
+    if(seg==='dragoes'){
+      // todos os dragões da campanha, agrupados por dono
+      const porDono = {};
+      idsDragoes.forEach(id=>{ const o = fichasCache[id].ownerName || 'Sem dono'; (porDono[o] = porDono[o] || []).push(id); });
+      const donos = Object.keys(porDono).sort((x,y)=> x===session.playerName ? -1 : y===session.playerName ? 1 : x.localeCompare(y));
+      conteudo.innerHTML = donos.length ? '' : `<div class="vazio grande">Nenhum dragão na campanha ainda.<br><button type="button" class="btn primary" data-acao2="dragao">🐉 Criar dragão</button></div>`;
+      donos.forEach(dono=>{
+        conteudo.insertAdjacentHTML('beforeend', `<div class="fichas-group-title">${escapeHtml(dono===session.playerName ? dono+' (você)' : dono)}</div>`);
+        const cardsEl = document.createElement('div'); cardsEl.className = 'ficha-cards';
+        porDono[dono].forEach(id=> cardsEl.appendChild(buildFichaCard(id)));
+        conteudo.appendChild(cardsEl);
+      });
+      const b2 = conteudo.querySelector('[data-acao2]'); if(b2) b2.addEventListener('click', ()=> createFichaDragao());
+      return;
+    }
     if(seg==='minhas'){
       conteudo.innerHTML = idsMinhas.length ? `<div class="ficha-cards" id="myFichaCards"></div>`
         : `<div class="vazio grande">Você ainda não tem nenhuma ficha nesta campanha.<br><button type="button" class="btn primary" data-acao2="nova">Criar minha primeira ficha</button></div>`;
       const cardsEl = conteudo.querySelector('#myFichaCards');
       if(cardsEl) idsMinhas.forEach(id=> cardsEl.appendChild(buildFichaCard(id)));
       const b2 = conteudo.querySelector('[data-acao2]'); if(b2) b2.addEventListener('click', ()=> createFicha());
+      if(!ehMestre){
+        // jogador: seção própria para os dragões, como a das unidades
+        conteudo.insertAdjacentHTML('beforeend', `<div class="fichas-group-title un-titulo">🐉 Meus dragões <button type="button" class="btn btn-mini" data-novodragao>+ Dragão</button></div>
+          ${idsMeusDragoes.length ? '<div class="ficha-cards" id="myDragaoCards"></div>' : '<div class="vazio">Nenhum dragão. Dragões têm ficha própria e podem formar vínculo com um cavaleiro.</div>'}`);
+        const dEl = conteudo.querySelector('#myDragaoCards');
+        if(dEl) idsMeusDragoes.forEach(id=> dEl.appendChild(buildFichaCard(id)));
+        const bd = conteudo.querySelector('[data-novodragao]'); if(bd) bd.addEventListener('click', ()=> createFichaDragao());
+      }
       conteudo.insertAdjacentHTML('beforeend', unMinhasHtml());
       unWireCards(conteudo);
       return;
@@ -4960,7 +5098,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
       : `<div class="fc-photo fc-photo-vazia">${isNPC?'👑':(isDragao?'🐉':'👤')}</div>`;
     const idadeTxt = f.idade ? (isDragao ? escapeHtml(String(f.idade)) : escapeHtml(String(f.idade))+' anos') : '';
     const casaTxt = escapeHtml((isNPC ? (f.faccao||f.casa) : f.casa) || '');
-    const sub = [casaTxt, idadeTxt].filter(Boolean).join(' · ') || '<span class="fc-vazio">sem casa definida</span>';
+    const sub = [casaTxt, idadeTxt, isDragao && f.morto ? '☠ morto' : ''].filter(Boolean).join(' · ') || '<span class="fc-vazio">sem casa definida</span>';
     let stats = '';
     try { const dd = calc(f); stats = `<span title="Defesa em Combate">🛡 ${dd.defesaCombate}</span><span title="Saúde">❤ ${Math.max(0,dd.saude-(f.danoSaude||0))}/${dd.saude}</span>${isDragao?'':`<span title="Defesa em Intriga">🎭 ${dd.defesaIntriga}</span>`}`; } catch(e){}
     card.innerHTML = `${photoHtml}
@@ -5336,6 +5474,18 @@ window.gdtEncaixarNoLimite = function(url, limite){
   };
   /* vantagens de graça na criação, pra os dragões mais novos conseguirem fazer frente aos velhos */
   const DRAGAO_VANTAGENS_GRATIS_IDADE = {'Pequeno':2, 'Jovem':1};
+  /* Movimento básico dos dragões (no ar), por idade — humanos têm 4 m. O Vôo (corrida) é 4× isso,
+     e cada 2B em Voar soma +1 m ao Movimento, como Correr para humanos. */
+  const DRAGAO_MOVIMENTO_IDADE = {'Pequeno':5, 'Jovem':6, 'Adulto':8, 'Veterano':9, 'Ancião':10};
+  function movimentoBase(f, isDragao){ return isDragao ? (DRAGAO_MOVIMENTO_IDADE[f.idade] || 8) : 4; }
+  /* B em Correr (humanos) / Voar (dragões): vem só da especialidade de Atletismo */
+  function bonusCorrida(f, isDragao){
+    try{
+      const alvo = isDragao ? 'voar' : 'correr';
+      const e = getEspecialidadesList(f, 'atletismo').find(x=> normTxt(x.nome)===alvo);
+      return e ? (e.bonus||0) : 0;
+    }catch(err){ return 0; }
+  }
   /* Brechas: ao atacar um dragão MAIS VELHO, o dragão menor ganha +1B por idade de diferença */
   function dragaoBrechasBonus(atacante, alvo){
     if(!atacante || !alvo || atacante.tipo!=='dragao' || alvo.tipo!=='dragao') return 0;
@@ -5507,6 +5657,58 @@ window.gdtEncaixarNoLimite = function(url, limite){
   function dragaoAltitudeNome(k){ return (DRAGAO_ALTITUDES.find(a=> a.k===k)||DRAGAO_ALTITUDES[0]).nome; }
   function dragaoSalvar(id, mudar){ const d = fichasCache[id]; if(!d) return; mudar(d); scheduleFichaSave(id, d); flushFichaSave(); refreshVistasDaFicha(id); }
 
+  /* ---------- vínculo por Pontos de Destino ----------
+     O cavaleiro investe PD no dragão: ficam presos (fora da reserva) enquanto o dragão viver.
+     Guardado como lista em f.pdInvestidos = [{dragaoId, n, nome, em}] (lista: o merge do Firestore substitui inteira). */
+  const DRAGAO_PD_VINCULO = {Pequeno:1, Jovem:2, Adulto:3, Veterano:4, 'Ancião':6};
+  function dragaoCustoPD(d){ return DRAGAO_PD_VINCULO[(d && d.idade) || 'Adulto'] || 3; }
+  function pdInvestidosVivos(f){
+    return (f.pdInvestidos||[]).filter(x=> x && x.n > 0);
+  }
+  function pdInvestidosHtml(f){
+    const lista = pdInvestidosVivos(f); if(!lista.length) return '';
+    return `<div class="pd-investidos">${lista.map(x=>{
+      const d = fichasCache[x.dragaoId];
+      return `<div class="pd-inv-linha">🐉 <b>${x.n} PD</b> investido${x.n>1?'s':''} em <b>${escapeHtml((d && d.nome) || x.nome || 'dragão')}</b> <small class="muted">— presos enquanto o dragão viver</small></div>`;
+    }).join('')}</div>`;
+  }
+  /* o dragão morreu (ou a ficha foi apagada): devolve os PD investidos nele */
+  function dragaoLiberarPD(dragaoId, motivo){
+    const nomeDrag = (fichasCache[dragaoId] && fichasCache[dragaoId].nome) || '';
+    Object.keys(fichasCache).forEach(fid=>{
+      const f = fichasCache[fid];
+      const inv = (f.pdInvestidos||[]).find(x=> x && x.dragaoId===dragaoId);
+      if(!inv) return;
+      const upd = {
+        pdInvestidos: (f.pdInvestidos||[]).filter(x=> x && x.dragaoId!==dragaoId),
+        pontosDestino: (f.pontosDestino||0) + (inv.n||0),
+        pontosDestinoUsos: (f.pontosDestinoUsos||[]).concat([{tipo:'recuperado', texto:`${inv.n} PD voltaram: ${motivo||'o dragão'} ${nomeDrag||inv.nome||''}`.trim(), data: Date.now()}])
+      };
+      Object.assign(f, upd);
+      fichasCol().doc(fid).set(upd, {merge:true}).catch(()=>{});
+      refreshVistasDaFicha(fid);
+    });
+  }
+  function dragaoVincularPorPD(dragaoId, fichaId){
+    const d = fichasCache[dragaoId], c = fichasCache[fichaId];
+    if(!d || !c) return false;
+    const custo = dragaoCustoPD(d);
+    if(d.morto){ toast('Este dragão está morto.'); return false; }
+    if((c.pontosDestino||0) < custo){ toast(`${c.nome||'O personagem'} não tem ${custo} PD disponíveis.`); return false; }
+    if((c.pdInvestidos||[]).some(x=> x && x.dragaoId===dragaoId)){ toast('Já há PD investidos neste dragão.'); return false; }
+    if(pendingFichaSave) flushFichaSave();
+    const upd = {
+      pontosDestino: (c.pontosDestino||0) - custo,
+      pdInvestidos: (c.pdInvestidos||[]).concat([{dragaoId, n: custo, nome: d.nome||'', em: Date.now()}]),
+      pontosDestinoUsos: (c.pontosDestinoUsos||[]).concat([{tipo:'gasto', texto:`Investiu ${custo} PD no vínculo com ${d.nome||'o dragão'} (${d.idade||'Adulto'}) — presos enquanto ele viver`, data: Date.now()}])
+    };
+    Object.assign(c, upd);
+    fichasCol().doc(fichaId).set(upd, {merge:true}).catch(err=> toast('Erro: '+err.message));
+    dragaoSalvar(dragaoId, dd=>{ dd.vinculo = {fichaId, nome: c.nome||'', em: Date.now(), viaPD: custo}; dd.casa = c.nome||''; });
+    refreshVistasDaFicha(fichaId);
+    return true;
+  }
+
   function montariaDragaoHtml(f, id, editable){
     const cav = dragaoCavaleiroId(f);
     const cavNome = cav ? (fichasCache[cav].nome||'?') : (f.casa ? f.casa + ' (sem ficha)' : 'Ninguém');
@@ -5517,6 +5719,8 @@ window.gdtEncaixarNoLimite = function(url, limite){
         <div><label>Altitude</label><select data-mont="altitude" ${editable?'':'disabled'}>${DRAGAO_ALTITUDES.map(a=> `<option value="${a.k}" ${(f.altitude||'chao')===a.k?'selected':''}>${a.nome}</option>`).join('')}</select></div>
       </div>
       <label class="chk-linha"><input type="checkbox" data-mont="sela" ${f.selaCorrentes?'checked':''} ${editable?'':'disabled'}> ⛓ Sela de correntes — +2D no teste de queda do cavaleiro</label>
+      ${f.vinculo && f.vinculo.viaPD ? `<p class="muted" style="font-size:.85rem;margin:.3rem 0 0;">💠 Vínculo selado com ${f.vinculo.viaPD} Pontos de Destino.</p>` : ''}
+      ${session.role==='mestre' ? `<label class="chk-linha"><input type="checkbox" data-mont="morto" ${f.morto?'checked':''}> ☠ Dragão morto — devolve os Pontos de Destino investidos nele</label>` : (f.morto ? '<p class="mont-morto">☠ Este dragão está morto.</p>' : '')}
       <div class="login-actions" style="margin-top:.5rem;flex-wrap:wrap;">
         <button type="button" class="btn" data-montabrir="vinculo">🔗 Vínculo</button>
         <button type="button" class="btn" data-montabrir="comandar">🎯 Comandar</button>
@@ -5531,6 +5735,11 @@ window.gdtEncaixarNoLimite = function(url, limite){
     if(alt) alt.addEventListener('change', ()=> dragaoSalvar(id, d=> d.altitude = alt.value));
     const sela = document.querySelector('[data-mont="sela"]');
     if(sela) sela.addEventListener('change', ()=> dragaoSalvar(id, d=> d.selaCorrentes = sela.checked));
+    const mor = document.querySelector('[data-mont="morto"]');
+    if(mor) mor.addEventListener('change', ()=>{
+      dragaoSalvar(id, d=> d.morto = mor.checked);
+      if(mor.checked){ dragaoLiberarPD(id, 'morte de'); toast('Dragão marcado como morto. Os PD investidos voltaram ao cavaleiro.'); }
+    });
     document.querySelectorAll('[data-montabrir]').forEach(b=> b.addEventListener('click', ()=> abrirMontariaDragao(id, b.dataset.montabrir)));
     const rom = document.querySelector('[data-montromper]');
     if(rom) rom.addEventListener('click', ()=>{
@@ -5630,6 +5839,31 @@ window.gdtEncaixarNoLimite = function(url, limite){
         clientTime: Date.now(), manobra: rotulo, icone:'🐉', alvoNome:'', efeitoTxt: efeito.slice(0,160) }).catch(()=>{});
       st.res = res; render();
     }
+    /* opção sem teste: investir Pontos de Destino no dragão */
+    function pdBlocoHtml(d){
+      const c = fichasCache[st.cav]; if(!c) return '';
+      const custo = dragaoCustoPD(d);
+      const tem = c.pontosDestino||0;
+      const cavId = dragaoCavaleiroId(d);
+      const jaVinc = cavId===st.cav;
+      const outro = cavId && !jaVinc;
+      const podeMexer = session.role==='mestre' || c.ownerName===session.playerName;
+      let motivo = '';
+      if(d.morto) motivo = 'O dragão está morto.';
+      else if(jaVinc) motivo = `${c.nome||'Este personagem'} já é o cavaleiro de ${d.nome||'o dragão'}.`;
+      else if(outro) motivo = `${d.nome||'O dragão'} já tem vínculo com ${fichasCache[cavId].nome||'outro cavaleiro'}. O mestre precisa romper esse vínculo antes.`;
+      else if(tem < custo) motivo = `${c.nome||'O personagem'} tem só ${tem} PD.`;
+      else if(!podeMexer) motivo = 'Só o dono da ficha ou o mestre pode gastar esses PD.';
+      return `<div class="mont-pd">
+        <h4>💠 Pontos de Destino</h4>
+        <p>Em vez do teste, ${escapeHtml(c.nome||'o personagem')} pode selar o vínculo investindo <b>${custo} PD</b> (dragão ${escapeHtml(d.idade||'Adulto')}). Tem <b>${tem}</b>.</p>
+        <p class="muted">Pequeno 1 · Jovem 2 · Adulto 3 · Veterano 4 · Ancião 6. Os PD ficam presos no dragão e não podem ser usados na ficha enquanto ele viver.</p>
+        ${motivo ? `<p class="muted"><i>${escapeHtml(motivo)}</i></p>` : ''}
+        ${st.pdConfirmar && !motivo
+          ? `<div class="login-actions"><button type="button" class="btn ghost" data-pdcancel>Cancelar</button><button type="button" class="btn primary" data-pdok>Confirmar: gastar ${custo} PD</button></div>`
+          : `<button type="button" class="btn" data-pdvinc ${motivo?'disabled':''}>💠 Formar vínculo com ${custo} PD</button>`}
+      </div>`;
+    }
     function render(){
       const d = fichasCache[dragaoId] || d0;
       const T = teste();
@@ -5655,9 +5889,10 @@ window.gdtEncaixarNoLimite = function(url, limite){
           <div class="dano-linha forte"><span>Dificuldade</span><b>${T.dif}</b></div>
         </div>` : '<p class="muted">Nenhuma ficha de personagem disponível.</p>'}
         ${st.aba==='vinculo' ? `<p class="nota">2+ graus: vínculo · 1 grau: tolera · falha por 5 ou mais: ataca.</p>` : ''}
+        ${st.aba==='vinculo' ? pdBlocoHtml(d) : ''}
         ${R && R.aba===st.aba ? `<div class="mont-res ${R.tipo}">
-          <div>${buildDiceHtml(R.rolls, R.discarded)}</div>
-          <div><b>${R.total}</b> contra ${R.dif}${R.graus?` — grau ${R.graus} (${grauNome(R.graus)})`:''}</div>
+          ${R.viaPD ? '' : `<div>${buildDiceHtml(R.rolls, R.discarded)}</div>
+          <div><b>${R.total}</b> contra ${R.dif}${R.graus?` — grau ${R.graus} (${grauNome(R.graus)})`:''}</div>`}
           <div>${escapeHtml(R.txt)}</div>
           ${R.queda ? `<button type="button" class="btn" data-irqueda style="margin-top:.4rem;">⚠️ Fazer teste de queda</button>` : ''}
           ${R.quedaDano ? `<button type="button" class="btn danger" data-aplicarqueda style="margin-top:.4rem;">🩸 Aplicar ${R.quedaDano} de dano em ${escapeHtml((fichasCache[st.cav]||{}).nome||'')}</button>` : ''}
@@ -5668,7 +5903,19 @@ window.gdtEncaixarNoLimite = function(url, limite){
         </div>`;
       box.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', fechar));
       box.querySelectorAll('[data-aba]').forEach(b=> b.addEventListener('click', ()=>{ st.aba = b.dataset.aba; render(); }));
-      const sc = box.querySelector('[data-cav]'); if(sc) sc.addEventListener('change', ()=>{ st.cav = sc.value; st.res = null; render(); });
+      const sc = box.querySelector('[data-cav]'); if(sc) sc.addEventListener('change', ()=>{ st.cav = sc.value; st.res = null; st.pdConfirmar = false; render(); });
+      const bpd = box.querySelector('[data-pdvinc]'); if(bpd) bpd.addEventListener('click', ()=>{ st.pdConfirmar = true; render(); });
+      const bpc = box.querySelector('[data-pdcancel]'); if(bpc) bpc.addEventListener('click', ()=>{ st.pdConfirmar = false; render(); });
+      const bpo = box.querySelector('[data-pdok]'); if(bpo) bpo.addEventListener('click', ()=>{
+        st.pdConfirmar = false;
+        if(dragaoVincularPorPD(dragaoId, st.cav)){
+          const dd = fichasCache[dragaoId]||{}, cc = fichasCache[st.cav]||{};
+          st.res = {aba:'vinculo', tipo:'ok', rolls:[], discarded:new Set(), total:'—', dif:'—', graus:0, txt:`🔗 Vínculo formado! ${cc.nome||'O personagem'} investiu ${dragaoCustoPD(dd)} PD e ${dd.nome||'o dragão'} o aceita como cavaleiro.`, viaPD:true};
+          if(currentEditingId===dragaoId) renderEditor(dragaoId);
+          toast('Vínculo formado com Pontos de Destino.');
+        }
+        render();
+      });
       const sm = box.querySelector('[data-man]'); if(sm) sm.addEventListener('change', ()=>{ st.manobra = sm.value; render(); });
       const sq = box.querySelector('[data-qdt]'); if(sq) sq.addEventListener('change', ()=>{ st.quedaDt = parseInt(sq.value,10)||9; render(); });
       const sa = box.querySelector('[data-alt]'); if(sa) sa.addEventListener('change', ()=>{ dragaoSalvar(dragaoId, dd=> dd.altitude = sa.value); render(); });
@@ -8982,8 +9229,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       saude: Math.max(1, (h.vigor||0) * (isDragao ? 6 : 3) + (f.bonusSaude||0) - ((f.envenenamentos && f.envenenamentos.length) ? (venenoPenasFicha(f).saude||0) : 0)),
       valorArmadura: isDragao ? (h.vigor||0) + Math.floor(bonusResistenciaDragao(f)/2) + (f.bonusValorArmadura||0) : 0,
       resFogo: isDragao ? resFogoDragao(f) : 0,
-      movimento: 4 + Math.floor((f.corridaBonus||0)/2),
-      corrida: (4 + Math.floor((f.corridaBonus||0)/2)) * 4,
+      movimento: movimentoBase(f, isDragao) + Math.floor(bonusCorrida(f, isDragao)/2),
+      corrida: (movimentoBase(f, isDragao) + Math.floor(bonusCorrida(f, isDragao)/2)) * 4,
       aeksio,
       defesaMagica: aeksio,
       danoMagicoBasico: Math.ceil(aeksio/2),
@@ -9305,7 +9552,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
                 ` : `
                 <div><label>Penalidade Armadura</label><input type="number" data-field="penalidadeArmadura" value="${f.penalidadeArmadura||0}" ${(editable && !(f.armaduras||[]).some(x=> 'equipada' in x))?'':'disabled'} title="${(f.armaduras||[]).some(x=> 'equipada' in x)?'Vem da armadura equipada (Combate / Inventário)':''}"></div>
                 `}
-                <div><label>2B em ${isDragao?'Vôo':'Corrida'}</label><input type="number" data-field="corridaBonus" value="${f.corridaBonus}" ${editable?'':'disabled'}></div>
+                
                 <div><label>Bônus Saúde</label><input type="number" data-field="bonusSaude" value="${f.bonusSaude||0}" ${editable?'':'disabled'}></div>
               </div>
               ${isDragao?`<div style="font-size:.85rem;color:var(--muted);margin-top:.3rem;">Valor de Armadura = Vigor + metade dos dados de bônus na especialidade "Resistência" + Bônus Valor Armadura (de vantagens como Escamas Espessas). Não altera a Defesa em Combate — só indica quanto reduzir do dano recebido.<br>🔥 Dragões não são imunes a fogo: contra Baforada e chamas, use VA + Resistência ao Fogo (<b>${d.valorArmadura + d.resFogo}</b>). A Resistência vem da idade (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6) e de vantagens como Escamas Ígneas.</div>`:''}
@@ -9332,6 +9579,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
                 </div>
                 ${editable ? `<div class="pd-botoes"><button type="button" class="btn primary" id="btnPdUsar" ${(f.pontosDestino||0)<1?'disabled':''}>✋ Usar</button><button type="button" class="btn danger" id="btnPdQueimar" ${(f.pontosDestino||0)<1?'disabled':''}>🔥 Queimar</button></div>` : ''}
               </div>
+              ${pdInvestidosHtml(f)}
               ${(f.pontosDestinoUsos||[]).length ? `<details class="pd-registro"><summary>Registro de Pontos de Destino (${(f.pontosDestinoUsos||[]).length})</summary>
                 ${(f.pontosDestinoUsos||[]).map((u,i)=> `<div class="pd-reg-linha ${u.tipo||''}"><span class="pd-reg-ico">${u.tipo==='queima'?'🔥':u.tipo==='gasto'?'✋':u.tipo==='recuperado'?'↺':u.tipo==='recompensa'?'🎁':'•'}</span><span class="flex1">${escapeHtml(u.texto||'')}${u.data?`<small>${new Date(u.data).toLocaleDateString('pt-BR')}</small>`:''}</span>${session.role==='mestre'?`<button class="row-del" data-delrow="pontosDestinoUsos.${i}" title="Remover do registro">×</button>`:''}</div>`).join('')}
               </details>` : ''}` : ''}
@@ -9370,9 +9618,9 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
                 </div>`;}).join('') || `<div class="campanhas-empty-hint" style="padding:.4rem 0;">Nenhuma ${isDragao?'vantagem ou desvantagem':'qualidade ou defeito'} adicionada ainda.</div>`}
               </div>
               ${editable ? `
-              <div class="login-actions" style="margin-top:.6rem;">
-                <button class="btn" id="btnAddQualidade" style="flex:1;">✨ Adicionar ${isDragao?'Vantagem':'Qualidade'}</button>
-                <button class="btn" id="btnAddDefeito" style="flex:1;">⚠️ Adicionar ${isDragao?'Desvantagem':'Defeito'}</button>
+              <div class="login-actions qd-add-linha" style="margin-top:.6rem;">
+                <button class="btn qd-add-btn" id="btnAddQualidade">✨ ${isDragao?'+ Vantagem':'Adicionar Qualidade'}</button>
+                <button class="btn qd-add-btn" id="btnAddDefeito">⚠️ ${isDragao?'+ Desvantagem':'Adicionar Defeito'}</button>
               </div>` : ''}
               <label style="margin-top:.7rem;">Notas adicionais</label>
               <textarea data-field="qualidadesDefeitos" placeholder="observações livres" ${editable?'':'disabled'}>${escapeHtml(f.qualidadesDefeitos)}</textarea>
@@ -9512,6 +9760,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     const delBtn = document.getElementById('btnDeleteFicha');
     if(delBtn) delBtn.addEventListener('click', ()=>{
       if(!confirm(`Excluir "${f.nome||'esta ficha'}" permanentemente? Essa ação não pode ser desfeita.`)) return;
+      if(f.tipo==='dragao') dragaoLiberarPD(id, 'ficha apagada de');
       fichasCol().doc(id).delete().then(closeEditor).catch(err=> toast('Erro: '+err.message));
     });
     const btnTransferir = document.getElementById('btnTransferirFicha');
@@ -14739,7 +14988,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'Fogo de dragão', tipo:'—', txt:'Dragões não são imunes: contra fogo, usam VA + Resistência ao Fogo (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6, mais vantagens). Os demais usam só metade do VA da armadura. Marque "Fogo de dragão" ao receber o dano — a Baforada já vem marcada.'},
       {nome:'Dragão contra dragão', tipo:'—', txt:'Garras, dentes e fogo de dragão atravessam escamas: contra o ataque de outro dragão, o VA do dragão atingido (ou o VA + Resistência, no fogo) conta pela metade. A tela de dano já marca "Atacado por outro dragão".'},
       {nome:'Brechas', tipo:'—', txt:'Um dragão que ataca outro MAIS VELHO ganha +1B por idade de diferença (um Pequeno contra um Ancião rola +4B): o menor é mais ágil e acha as falhas nas escamas. O app soma sozinho no ataque.'},
-      {nome:'Idade e poder', tipo:'—', txt:'No 1 contra 1 o dragão mais velho vence quase sempre; em grupo, os mais novos têm chance. Bônus das armas naturais — Garras/Mordida/Baforada: Pequeno +2/+3/+3, Jovem +2/+4/+4, Adulto +3/+4/+5, Veterano +3/+5/+6, Ancião +4/+5/+7. Na criação, Pequenos ganham 2 vantagens grátis e Jovens, 1.'}
+      {nome:'Idade e poder', tipo:'—', txt:'No 1 contra 1 o dragão mais velho vence quase sempre; em grupo, os mais novos têm chance. Bônus das armas naturais — Garras/Mordida/Baforada: Pequeno +2/+3/+3, Jovem +2/+4/+4, Adulto +3/+4/+5, Veterano +3/+5/+6, Ancião +4/+5/+7. Na criação, Pequenos ganham 2 vantagens grátis e Jovens, 1. Movimento no ar: Pequeno 5 m, Jovem 6 m, Adulto 8 m, Veterano 9 m, Ancião 10 m (Vôo = 4×; cada 2B em Voar soma +1 m).'}
     ]}
   ];
   /* Guia de Intriga — dividido por assunto, com explicação do que é cada peça do sistema
@@ -14824,7 +15073,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     ]}
   ];
   function abrirGuia(tipo, contextoId){
-    const dados = tipo==='intriga' ? GUIA_INTRIGA : tipo==='magia' ? GUIA_MAGIA : tipo==='guerra' ? GUIA_GUERRA : tipo==='guerraSimples' ? GUIA_GUERRA_SIMPLES : GUIA_COMBATE;
+    const dados = tipo==='intriga' ? GUIA_INTRIGA : tipo==='magia' ? GUIA_MAGIA : tipo==='guerra' ? GUIA_GUERRA : tipo==='guerraSimples' ? GUIA_GUERRA_SIMPLES : tipo==='calendario' ? GUIA_CALENDARIO : GUIA_COMBATE;
     const ov = document.createElement('div'); ov.className = 'ui-overlay';
     const box = document.createElement('div'); box.className = 'ui-dialog guia-dialog';
     ov.appendChild(box); document.body.appendChild(ov);
@@ -14852,7 +15101,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         conteudo = `<h4>${g.grupo}</h4>${g.intro?`<p class="guia-intro">${g.intro}</p>`:''}${g.itens.map(itemHtml).join('')}`;
       }
       box.innerHTML = `
-        <div class="ui-dialog-head"><h3>📖 Guia ${tipo==='intriga'?'de Intriga':tipo==='magia'?'de Magia':tipo==='guerra'?'da Guerra':tipo==='guerraSimples'?'da Guerra Simplificada':'de Combate'}</h3><button class="icon-btn" data-x>✕</button></div>
+        <div class="ui-dialog-head"><h3>📖 Guia ${tipo==='intriga'?'de Intriga':tipo==='magia'?'de Magia':tipo==='guerra'?'da Guerra':tipo==='guerraSimples'?'da Guerra Simplificada':tipo==='calendario'?'de Calendário':'de Combate'}</h3><button class="icon-btn" data-x>✕</button></div>
         <input type="search" class="busca" data-filtro placeholder="Buscar em todo o guia…" value="${escapeHtml(filtro)}">
         <div class="guia-layout">
           <nav class="guia-nav" aria-label="Seções do guia">${dados.map((g,i)=> `<button type="button" class="guia-nav-btn ${!q && i===secao?'on':''}" data-secao="${i}">${g.grupo}<span>${g.itens.length}</span></button>`).join('')}</nav>
@@ -19651,6 +19900,346 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
   /* ============ MODO GUERRA (dentro da aba Combate) ============ */
   let guerraModo = false;
   let guerraCache = null;
+
+  /* ======================================================================
+     CALENDÁRIO DE WESTEROS
+     Ano = 12 luas (365 dias). Luas ímpares até a 9ª têm 31 dias, as outras 30.
+     Cada lua tem 4 semanas que seguem as fases: Nova, Crescente, Cheia, Minguante.
+     30 dias → 8/7/8/7 · 31 dias → 8/8/8/7. O último dia de cada semana é Dia de Septo.
+     Horas temáticas (como o relógio do guia): 6 horas de 4 em 4, numeradas 1–24.
+     Estado em gdt_campanhas/{cid}/calendario/estado · notas em calendarioNotas.
+     ====================================================================== */
+  const CAL_LUAS_31 = [1,3,5,7,9];
+  const CAL_FASES = [
+    {k:'nova', nome:'Lua Nova', ic:'🌑'},
+    {k:'crescente', nome:'Lua Crescente', ic:'🌓'},
+    {k:'cheia', nome:'Lua Cheia', ic:'🌕'},
+    {k:'minguante', nome:'Lua Minguante', ic:'🌗'}
+  ];
+  const CAL_HORAS = [
+    {k:'lobo', nome:'Hora do Lobo', ic:'🐺', de:21},
+    {k:'enguia', nome:'Hora da Enguia', ic:'🐍', de:1},
+    {k:'rouxinol', nome:'Hora do Rouxinol', ic:'🐦', de:5},
+    {k:'morcego', nome:'Hora do Morcego', ic:'🦇', de:9},
+    {k:'fantasmas', nome:'Hora dos Fantasmas', ic:'👻', de:13},
+    {k:'coruja', nome:'Hora da Coruja', ic:'🦉', de:17}
+  ];
+  const CAL_ESTACOES = ['', 'Primavera', 'Verão', 'Outono', 'Inverno'];
+  const CAL_ESTACAO_IC = {Primavera:'🌱', 'Verão':'☀️', Outono:'🍂', Inverno:'❄️'};
+  function calDiasLua(lua){ return CAL_LUAS_31.includes(lua) ? 31 : 30; }
+  function calSemanas(lua){ return calDiasLua(lua)===31 ? [8,8,8,7] : [8,7,8,7]; }
+  /* semana (0–3) de um dia e se é o último dia dela (Dia de Septo) */
+  function calSemanaDe(lua, dia){
+    let fim = 0; const s = calSemanas(lua);
+    for(let i=0;i<4;i++){ const ini = fim+1; fim += s[i]; if(dia<=fim) return {i, ini, fim, septo: dia===fim}; }
+    return {i:3, ini:fim-6, fim, septo:false};
+  }
+  function calAbs(d){ // dia absoluto
+    let n = (d.ano||0)*365; for(let l=1;l<(d.lua||1);l++) n += calDiasLua(l); return n + (d.dia||1) - 1;
+  }
+  function calDeAbs(n){
+    let ano = Math.floor(n/365), r = n - ano*365, lua = 1;
+    while(r >= calDiasLua(lua)){ r -= calDiasLua(lua); lua++; }
+    return {ano, lua, dia: r+1};
+  }
+  const CAL_ORD_U = ['','primeiro','segundo','terceiro','quarto','quinto','sexto','sétimo','oitavo','nono'];
+  const CAL_ORD_D = ['','décimo','vigésimo','trigésimo'];
+  function calOrdinal(n, fem){
+    let t = [CAL_ORD_D[Math.floor(n/10)], CAL_ORD_U[n%10]].filter(Boolean).join(' ');
+    if(fem) t = t.split(' ').map(w=> w.replace(/o$/,'a')).join(' ');
+    return t;
+  }
+  const calCap = s=> s.charAt(0).toUpperCase() + s.slice(1);
+  function calNomeLua(lua){ return calOrdinal(lua, true).split(' ').map(calCap).join(' ') + ' Lua'; }
+  function calAnoTxt(ano){ return ano >= 1 ? `${ano} AC` : `${1-ano} antes da Conquista`; }
+  function calDataExtenso(d){ return `${calOrdinal(d.dia)} dia da ${calNomeLua(d.lua)}, ano ${calAnoTxt(d.ano)}`; }
+  function calDataCurta(d){ return `${d.dia}/${d.lua}/${calAnoTxt(d.ano)}`; }
+  function calHoraInfo(h){
+    h = ((h-1)%24+24)%24+1;
+    return CAL_HORAS.find(x=> ((h - x.de + 24) % 24) < 4) || CAL_HORAS[0];
+  }
+
+  let calEstado = null, calNotasCache = {}, unsubCalendario = null, unsubCalNotas = null;
+  let calVer = null, calSel = null, calRelogioAtualizar = null, calEditando = false;
+  function calRef(){ return db.collection(COLLECTION).doc(session.campaignId).collection('calendario').doc('estado'); }
+  function calNotasCol(){ return db.collection(COLLECTION).doc(session.campaignId).collection('calendarioNotas'); }
+  function calAtual(){ const e = calEstado || {}; return {ano: e.ano||300, lua: e.lua||1, dia: e.dia||1, hora: e.hora||12}; }
+  function subscribeCalendario(){
+    if(unsubCalendario) unsubCalendario();
+    if(unsubCalNotas) unsubCalNotas();
+    unsubCalendario = calRef().onSnapshot(snap=>{
+      calEstado = snap.exists ? (snap.data()||{}) : null;
+      if(document.getElementById('paneCalendario').classList.contains('active')) renderCalendarioTab();
+      if(calRelogioAtualizar) calRelogioAtualizar();
+    }, err=> console.error(err));
+    unsubCalNotas = calNotasCol().onSnapshot(snap=>{
+      calNotasCache = {}; snap.forEach(doc=> calNotasCache[doc.id] = doc.data());
+      if(document.getElementById('paneCalendario').classList.contains('active')) renderCalendarioTab();
+    }, err=> console.error(err));
+  }
+  function calSalvar(patch, registroTxt){
+    const novo = Object.assign({}, calAtual(), calEstado||{}, patch);
+    if(registroTxt){
+      novo.registro = ((calEstado && calEstado.registro) || []).concat([{txt: registroTxt, em: Date.now(), por: session.playerName}]).slice(-60);
+    }
+    calEstado = novo;
+    calRef().set(novo, {merge:true}).catch(err=> toast('Erro ao salvar calendário: ' + err.message));
+    renderCalendarioTab();
+    if(calRelogioAtualizar) calRelogioAtualizar();
+  }
+  function calAvancarDias(n){
+    const a = calAtual(); const novo = calDeAbs(calAbs(a) + n);
+    calVer = {ano: novo.ano, lua: novo.lua};
+    calSalvar(novo, `${n>0?'Avançou':'Voltou'} ${Math.abs(n)} dia${Math.abs(n)>1?'s':''}: ${calDataCurta(a)} → ${calDataCurta(novo)}`);
+  }
+  function calAvancarHoras(n){
+    const a = calAtual(); let h = a.hora + n, dias = 0;
+    while(h > 24){ h -= 24; dias++; } while(h < 1){ h += 24; dias--; }
+    const d = calDeAbs(calAbs(a) + dias);
+    const patch = Object.assign({}, d, {hora: h});
+    if(dias) calVer = {ano: d.ano, lua: d.lua};
+    calSalvar(patch, dias ? `Passou a noite: ${calDataCurta(a)} → ${calDataCurta(d)}, ${calHoraInfo(h).nome}` : '');
+  }
+
+  function renderCalendarioTab(){
+    const wrap = document.getElementById('calendarioWrap'); if(!wrap || !session) return;
+    if(calEditando && wrap.querySelector('[data-calform]')) return; // não atrapalha o formulário aberto
+    const ehMestre = session.role==='mestre';
+    const hoje = calAtual(); const e = calEstado || {};
+    if(!calVer) calVer = {ano: hoje.ano, lua: hoje.lua};
+    if(!calSel) calSel = {ano: hoje.ano, lua: hoje.lua, dia: hoje.dia};
+    const absHoje = calAbs(hoje);
+    const absIni = e.inicio ? calAbs(e.inicio) : null;
+    const sem = calSemanaDe(hoje.lua, hoje.dia); const fase = CAL_FASES[sem.i];
+    const hr = calHoraInfo(hoje.hora);
+    const diaCamp = absIni!=null && absHoje>=absIni ? absHoje - absIni + 1 : null;
+    const notasPorDia = {};
+    Object.entries(calNotasCache).forEach(([id,n])=>{ const k = calAbs(n); (notasPorDia[k] = notasPorDia[k]||[]).push(Object.assign({id}, n)); });
+
+    // grade da lua mostrada
+    const L = calVer.lua, A = calVer.ano; let diaN = 1;
+    const linhas = calSemanas(L).map((qtd, i)=>{
+      const cel = [];
+      for(let k=0;k<qtd;k++, diaN++){
+        const d = {ano:A, lua:L, dia:diaN}; const ab = calAbs(d);
+        const cls = ['cal-dia'];
+        if(ab===absHoje) cls.push('hoje');
+        else if(ab < absHoje && (absIni==null ? false : ab >= absIni)) cls.push('vivido');
+        else if(ab < absHoje) cls.push('antes');
+        if(k===qtd-1) cls.push('septo');
+        if(calSel && calAbs(calSel)===ab) cls.push('sel');
+        const nn = (notasPorDia[ab]||[]).length;
+        cel.push(`<button type="button" class="${cls.join(' ')}" data-caldia="${diaN}" title="${escapeHtml(calCap(calDataExtenso(d)))}${k===qtd-1?' — Dia de Septo':''}">
+          <span class="cal-num">${diaN}</span>${k===qtd-1?'<span class="cal-septo-ic">✦</span>':''}${nn?`<span class="cal-nota-ic">${nn}</span>`:''}</button>`);
+      }
+      const f = CAL_FASES[i];
+      return `<div class="cal-semana"><div class="cal-fase"><span class="cal-fase-ic">${f.ic}</span><span>${f.nome}</span><small>${qtd} dias</small></div><div class="cal-dias">${cel.join('')}</div></div>`;
+    }).join('');
+
+    const notasSel = calSel ? (notasPorDia[calAbs(calSel)]||[]).sort((a,b)=> (a.criadoEm||0)-(b.criadoEm||0)) : [];
+    const selSem = calSel ? calSemanaDe(calSel.lua, calSel.dia) : null;
+    const registro = (e.registro||[]).slice().reverse().slice(0, 12);
+
+    wrap.innerHTML = `
+      <div class="cal-topo">
+        <h2 class="titulo-secao">📅 Calendário de Westeros</h2>
+        <div class="topbar-fill"></div>
+        <button type="button" class="btn" data-calguia>📖 Guia de Calendário</button>
+        <button type="button" class="btn primary" data-calrelogio>🕰 Relógio de Westeros</button>
+      </div>
+      <div class="cal-layout">
+        <div class="cal-col">
+          <div class="panel-box cal-hoje">
+            <div class="cal-hoje-rot">Hoje na campanha${diaCamp?` · <b>${diaCamp}º dia</b>`:''}</div>
+            <div class="cal-hoje-data">${escapeHtml(calCap(calOrdinal(hoje.dia)))} dia da ${escapeHtml(calNomeLua(hoje.lua))}</div>
+            <div class="cal-hoje-ano">Ano ${escapeHtml(calAnoTxt(hoje.ano))}</div>
+            <div class="cal-chips">
+              <span class="cal-chip">${fase.ic} Semana da ${fase.nome}</span>
+              ${sem.septo ? '<span class="cal-chip septo">✦ Dia de Septo</span>' : `<span class="cal-chip muted">✦ Septo em ${sem.fim - hoje.dia} dia${sem.fim-hoje.dia>1?'s':''}</span>`}
+              <span class="cal-chip">${hr.ic} ${hr.nome} <small>(${hoje.hora}ª hora)</small></span>
+              ${e.estacao ? `<span class="cal-chip">${CAL_ESTACAO_IC[e.estacao]||''} ${escapeHtml(e.estacao)}</span>` : ''}
+            </div>
+            ${ehMestre ? `
+            <div class="cal-ctrl">
+              <div class="cal-ctrl-lin"><span>Dias</span>
+                <button type="button" class="btn btn-mini" data-caldias="-1">− 1</button>
+                <button type="button" class="btn btn-mini primary" data-caldias="1">+ 1 dia</button>
+                <button type="button" class="btn btn-mini" data-calsemana>+ semana</button>
+                <button type="button" class="btn btn-mini" data-callua>+ lua</button></div>
+              <div class="cal-ctrl-lin"><span>Horas</span>
+                <button type="button" class="btn btn-mini" data-calhoras="-1">− 1</button>
+                <button type="button" class="btn btn-mini" data-calhoras="1">+ 1 hora</button>
+                <button type="button" class="btn btn-mini" data-calhoras="4">+ 4 horas</button></div>
+              <div class="cal-ctrl-lin">
+                <button type="button" class="btn btn-mini ghost" data-caldefinir>✎ Definir data</button>
+                <button type="button" class="btn btn-mini ghost" data-calinicio title="Os dias a partir daqui ficam marcados como vividos">🚩 Hoje é o início da campanha</button></div>
+              ${calEditando ? `<div class="cal-form" data-calform>
+                <div><label>Dia</label><input type="number" class="num" min="1" max="31" data-cf="dia" value="${hoje.dia}"></div>
+                <div><label>Lua</label><select data-cf="lua">${Array.from({length:12},(_,i)=> `<option value="${i+1}" ${hoje.lua===i+1?'selected':''}>${calNomeLua(i+1)}</option>`).join('')}</select></div>
+                <div><label>Ano (AC)</label><input type="number" class="num" data-cf="ano" value="${hoje.ano}"></div>
+                <div><label>Hora</label><select data-cf="hora">${Array.from({length:24},(_,i)=> `<option value="${i+1}" ${hoje.hora===i+1?'selected':''}>${i+1}ª — ${calHoraInfo(i+1).nome}</option>`).join('')}</select></div>
+                <div><label>Estação</label><select data-cf="estacao">${CAL_ESTACOES.map(x=> `<option value="${x}" ${(e.estacao||'')===x?'selected':''}>${x||'—'}</option>`).join('')}</select></div>
+                <div class="cal-form-bt"><button type="button" class="btn ghost btn-mini" data-cfcancel>Cancelar</button><button type="button" class="btn primary btn-mini" data-cfok>Salvar</button></div>
+              </div>` : ''}
+            </div>` : ''}
+          </div>
+          <div class="panel-box cal-registro">
+            <h3>📜 Passagem dos dias</h3>
+            ${e.inicio ? `<p class="muted" style="margin:.1rem 0 .4rem;">Início da campanha: ${escapeHtml(calDataExtenso(e.inicio))}.</p>` : ''}
+            ${registro.length ? registro.map(r=> `<div class="cal-reg-linha"><span>${escapeHtml(r.txt)}</span><small>${new Date(r.em).toLocaleDateString('pt-BR')}</small></div>`).join('') : '<p class="muted">Quando o mestre avançar os dias, a passagem aparece aqui.</p>'}
+          </div>
+        </div>
+        <div class="cal-col cal-col-grande">
+          <div class="panel-box">
+            <div class="cal-nav">
+              <button type="button" class="icon-btn" data-calnav="-1" title="Lua anterior">‹</button>
+              <div class="cal-nav-tit"><b>${calNomeLua(L)}</b><small>${calAnoTxt(A)} · ${calDiasLua(L)} dias</small></div>
+              <button type="button" class="icon-btn" data-calnav="1" title="Próxima lua">›</button>
+              ${(L!==hoje.lua || A!==hoje.ano) ? `<button type="button" class="btn btn-mini" data-calnavhoje>Hoje</button>` : ''}
+            </div>
+            <div class="cal-grade">${linhas}</div>
+            <div class="cal-legenda"><span><i class="lg hoje"></i>Hoje</span><span><i class="lg vivido"></i>Dia vivido na campanha</span><span>✦ Dia de Septo</span><span><i class="lg nota"></i>Tem anotação</span></div>
+          </div>
+          ${calSel ? `<div class="panel-box cal-sel">
+            <h3>${escapeHtml(calCap(calDataExtenso(calSel)))}</h3>
+            <p class="muted" style="margin:0 0 .4rem;">${CAL_FASES[selSem.i].ic} Semana da ${CAL_FASES[selSem.i].nome}${selSem.septo?' · ✦ Dia de Septo':''}</p>
+            ${notasSel.length ? notasSel.map(n=> `<div class="cal-nota"><div>${escapeHtml(n.texto||'')}</div><small>${escapeHtml(n.autor||'')}${(ehMestre || n.autor===session.playerName) ? ` <button type="button" class="row-del" data-calnotadel="${n.id}" title="Apagar">✕</button>`:''}</small></div>`).join('') : '<p class="muted">Nada anotado neste dia.</p>'}
+            <textarea data-calnovanota placeholder="O que aconteceu neste dia?" style="min-height:60px;margin-top:.4rem;"></textarea>
+            <div class="login-actions" style="margin-top:.4rem;">
+              ${ehMestre && calAbs(calSel)!==absHoje ? `<button type="button" class="btn ghost" data-calirpara>📍 Tornar este o dia atual</button>` : ''}
+              <button type="button" class="btn primary" data-calnotaadd>✍ Anotar</button>
+            </div>
+          </div>` : ''}
+        </div>
+      </div>`;
+
+    const q = s=> wrap.querySelector(s);
+    q('[data-calguia]').addEventListener('click', ()=> abrirGuia('calendario'));
+    q('[data-calrelogio]').addEventListener('click', abrirRelogioWesteros);
+    wrap.querySelectorAll('[data-caldias]').forEach(b=> b.addEventListener('click', ()=> calAvancarDias(parseInt(b.dataset.caldias,10))));
+    wrap.querySelectorAll('[data-calhoras]').forEach(b=> b.addEventListener('click', ()=> calAvancarHoras(parseInt(b.dataset.calhoras,10))));
+    const bs = q('[data-calsemana]'); if(bs) bs.addEventListener('click', ()=>{ const s = calSemanaDe(hoje.lua, hoje.dia); calAvancarDias(s.fim - hoje.dia + 1); });
+    const bl = q('[data-callua]'); if(bl) bl.addEventListener('click', ()=> calAvancarDias(calDiasLua(hoje.lua)));
+    const bd = q('[data-caldefinir]'); if(bd) bd.addEventListener('click', ()=>{ calEditando = !calEditando; renderCalendarioTab(); });
+    const bi = q('[data-calinicio]'); if(bi) bi.addEventListener('click', ()=> calSalvar({inicio:{ano:hoje.ano, lua:hoje.lua, dia:hoje.dia}}, `Início da campanha marcado em ${calDataCurta(hoje)}`));
+    const bc = q('[data-cfcancel]'); if(bc) bc.addEventListener('click', ()=>{ calEditando = false; renderCalendarioTab(); });
+    const bo = q('[data-cfok]'); if(bo) bo.addEventListener('click', ()=>{
+      const v = k=> q(`[data-cf="${k}"]`).value;
+      const lua = parseInt(v('lua'),10)||1; const dia = Math.max(1, Math.min(calDiasLua(lua), parseInt(v('dia'),10)||1));
+      const ano = parseInt(v('ano'),10); const novo = {ano: isNaN(ano)?hoje.ano:ano, lua, dia, hora: parseInt(v('hora'),10)||12, estacao: v('estacao')};
+      calEditando = false; calVer = {ano: novo.ano, lua}; calSel = {ano: novo.ano, lua, dia};
+      calSalvar(novo, `Data definida: ${calDataCurta(novo)}`);
+    });
+    wrap.querySelectorAll('[data-calnav]').forEach(b=> b.addEventListener('click', ()=>{
+      let l = calVer.lua + parseInt(b.dataset.calnav,10), a = calVer.ano;
+      if(l>12){ l=1; a++; } if(l<1){ l=12; a--; }
+      calVer = {ano:a, lua:l}; renderCalendarioTab();
+    }));
+    const bh = q('[data-calnavhoje]'); if(bh) bh.addEventListener('click', ()=>{ calVer = {ano:hoje.ano, lua:hoje.lua}; calSel = {ano:hoje.ano, lua:hoje.lua, dia:hoje.dia}; renderCalendarioTab(); });
+    wrap.querySelectorAll('[data-caldia]').forEach(b=> b.addEventListener('click', ()=>{ calSel = {ano:calVer.ano, lua:calVer.lua, dia:parseInt(b.dataset.caldia,10)}; renderCalendarioTab(); }));
+    const ba = q('[data-calnotaadd]'); if(ba) ba.addEventListener('click', ()=>{
+      const t = (q('[data-calnovanota]').value||'').trim(); if(!t){ toast('Escreva algo para anotar.'); return; }
+      calNotasCol().doc().set({ano:calSel.ano, lua:calSel.lua, dia:calSel.dia, texto:t.slice(0,2000), autor: session.playerName, criadoEm: Date.now()}).catch(err=> toast('Erro: '+err.message));
+    });
+    wrap.querySelectorAll('[data-calnotadel]').forEach(b=> b.addEventListener('click', ()=> calNotasCol().doc(b.dataset.calnotadel).delete().catch(err=> toast('Erro: '+err.message))));
+    const bp = q('[data-calirpara]'); if(bp) bp.addEventListener('click', ()=>{
+      const diff = calAbs(calSel) - absHoje; calAvancarDias(diff);
+    });
+  }
+
+  /* ---------- Relógio de Westeros ---------- */
+  function abrirRelogioWesteros(){
+    const ov = document.createElement('div'); ov.className = 'ui-overlay';
+    const box = document.createElement('div'); box.className = 'ui-dialog relogio-dialog';
+    ov.appendChild(box); document.body.appendChild(ov);
+    const fechar = ()=>{ ov.remove(); calRelogioAtualizar = null; };
+    ov.addEventListener('mousedown', ev=>{ if(ev.target===ov) fechar(); });
+    const ehMestre = session.role==='mestre';
+    const C = 210, R = 196;
+    const ang = h=> (h - 23) * 15 * Math.PI / 180;
+    const pt = (h, r)=> [C + r*Math.sin(ang(h)), C - r*Math.cos(ang(h))];
+    const f = n=> n.toFixed(1);
+    function render(){
+      const hoje = calAtual(); const atual = calHoraInfo(hoje.hora);
+      let s = `<svg viewBox="0 0 420 420" class="relogio-svg" role="img" aria-label="Relógio de Westeros">
+        <defs>
+          <radialGradient id="rlgFundo" cx="50%" cy="45%" r="60%"><stop offset="0%" stop-color="#3b2c1c"/><stop offset="100%" stop-color="#1a120b"/></radialGradient>
+          <linearGradient id="rlgAro" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f3c545"/><stop offset="50%" stop-color="#8a6512"/><stop offset="100%" stop-color="#d4a017"/></linearGradient>
+        </defs>
+        <circle cx="${C}" cy="${C}" r="${R+8}" fill="url(#rlgAro)"/>
+        <circle cx="${C}" cy="${C}" r="${R}" fill="url(#rlgFundo)"/>`;
+      // setores (o atual brilha)
+      CAL_HORAS.forEach((x, i)=>{
+        const [x0,y0] = pt(x.de, R), [x1,y1] = pt(x.de+4, R);
+        const on = x.k===atual.k;
+        s += `<path d="M${C},${C} L${f(x0)},${f(y0)} A${R},${R} 0 0 1 ${f(x1)},${f(y1)} Z" class="rlg-setor ${on?'on':''} ${i%2?'par':''}"/>`;
+      });
+      // linhas finas de cada hora
+      for(let h=1; h<=24; h++){
+        const [xa,ya] = pt(h, 22), [xb,yb] = pt(h, R);
+        s += `<line x1="${f(xa)}" y1="${f(ya)}" x2="${f(xb)}" y2="${f(yb)}" class="rlg-fina"/>`;
+      }
+      // divisórias grossas
+      CAL_HORAS.forEach(x=>{ const [xb,yb] = pt(x.de, R); s += `<line x1="${C}" y1="${C}" x2="${f(xb)}" y2="${f(yb)}" class="rlg-grossa"/>`; });
+      // números
+      for(let h=1; h<=24; h++){
+        const [xn,yn] = pt(h, R-18);
+        s += `<g class="rlg-num-g ${h===hoje.hora?'on':''} ${ehMestre?'clicavel':''}" data-hora="${h}"><circle cx="${f(xn)}" cy="${f(yn)}" r="13" class="rlg-num-bg"/><text x="${f(xn)}" y="${f(yn+5)}" class="rlg-num">${h}</text></g>`;
+      }
+      // ponteiro
+      const [xp,yp] = pt(hoje.hora, R-40);
+      s += `<line x1="${C}" y1="${C}" x2="${f(xp)}" y2="${f(yp)}" class="rlg-ponteiro"/><circle cx="${C}" cy="${C}" r="9" class="rlg-centro"/>`;
+      // nomes das horas
+      CAL_HORAS.forEach(x=>{
+        const [xn,yn] = pt(x.de+2, 112);
+        const on = x.k===atual.k;
+        const nome = x.nome.replace(/^Hora d[oa]s? /,'');
+        s += `<text x="${f(xn)}" y="${f(yn-8)}" class="rlg-ic">${x.ic}</text><text x="${f(xn)}" y="${f(yn+16)}" class="rlg-nome ${on?'on':''}">${nome}</text>`;
+      });
+      s += '</svg>';
+      box.innerHTML = `
+        <div class="ui-dialog-head"><h3>🕰 Relógio de Westeros</h3><button class="icon-btn" data-x>✕</button></div>
+        <div class="rlg-agora">${atual.ic} <b>${atual.nome}</b> <span class="muted">· ${hoje.hora}ª hora · ${escapeHtml(calCap(calDataExtenso(hoje)))}</span></div>
+        <div class="rlg-wrap">${s}</div>
+        ${ehMestre ? `<div class="rlg-ctrl"><button type="button" class="btn btn-mini" data-rh="-1">− 1 hora</button><button type="button" class="btn btn-mini primary" data-rh="1">+ 1 hora</button><button type="button" class="btn btn-mini" data-rh="4">+ 4 horas</button><span class="muted">ou clique numa hora do relógio</span></div>` : ''}
+        <div class="rlg-legenda">${CAL_HORAS.map(x=> `<div class="${x.k===atual.k?'on':''}">${x.ic} <b>${x.nome}</b><small>da ${x.de}ª à ${((x.de+3-1)%24)+1}ª hora</small></div>`).join('')}</div>`;
+      box.querySelectorAll('[data-x]').forEach(b=> b.addEventListener('click', fechar));
+      box.querySelectorAll('[data-rh]').forEach(b=> b.addEventListener('click', ()=> calAvancarHoras(parseInt(b.dataset.rh,10))));
+      if(ehMestre) box.querySelectorAll('[data-hora]').forEach(g=> g.addEventListener('click', ()=>{
+        const h = parseInt(g.dataset.hora,10); const a = calAtual(); if(h===a.hora) return;
+        calSalvar({hora:h}, '');
+      }));
+    }
+    calRelogioAtualizar = render;
+    render();
+  }
+
+  const GUIA_CALENDARIO = [
+    {grupo:'Fundamentos', intro:'Westeros conta o tempo de um jeito parecido com o nosso, mas sem nomes de meses nem de dias da semana.', itens:[
+      {nome:'O ano', tipo:'—', txt:'Um ano é um ciclo do sol: 12 luas, 365 dias. Os anos são contados a partir da Conquista de Aegon: "300 AC" quer dizer 300 anos Após a Conquista. Anos anteriores são escritos como "antes da Conquista".'},
+      {nome:'As luas (meses)', tipo:'—', txt:'Os meses se chamam luas e são numerados, não nomeados: Primeira Lua, Segunda Lua… Décima Segunda Lua. A 1ª, 3ª, 5ª, 7ª e 9ª luas têm 31 dias; as outras sete têm 30. Somando tudo, 365 dias.'},
+      {nome:'As semanas', tipo:'—', txt:'Os dias não têm nome. Cada lua tem sempre 4 semanas, que acompanham as fases da lua: Lua Nova 🌑, Lua Crescente 🌓, Lua Cheia 🌕 e Lua Minguante 🌗. A semana leva o nome da fase que domina o céu, mesmo que a lua não fique cheia (ou nova) a semana inteira.'},
+      {nome:'Tamanho das semanas', tipo:'—', txt:'Para caber em 4 semanas, algumas têm 8 dias. Lua de 30 dias: 8 + 7 + 8 + 7. Lua de 31 dias: 8 + 8 + 8 + 7.'},
+      {nome:'Dia de Septo', tipo:'—', txt:'O último dia de cada semana é o Dia de Septo ✦, o dia sagrado dos Sete: os fiéis vão ao septo, muitos não trabalham e os mercados podem fechar. São 4 por lua (no calendário eles aparecem marcados com ✦).'},
+      {nome:'Estações', tipo:'—', txt:'As estações de Westeros não seguem o calendário: um verão pode durar anos e um inverno, uma década. O mestre anota a estação atual quando define a data; ela não muda sozinha.'}
+    ]},
+    {grupo:'Como escrever uma data', itens:[
+      {nome:'Por extenso', tipo:'—', txt:'Diz-se o dia, a lua e o ano: "décimo terceiro dia da Décima Lua, ano 300 AC".'},
+      {nome:'Forma curta', tipo:'—', txt:'Em anotações: 13/10/300 AC (dia / lua / ano).'},
+      {nome:'Pela semana', tipo:'—', txt:'Também vale situar pela fase: "no Dia de Septo da Lua Cheia da Décima Lua", ou "na semana da Lua Minguante".'}
+    ]},
+    {grupo:'As horas', intro:'Westeros usa horas, mas não como um relógio de números: o dia é dividido em 6 horas temáticas, cada uma com 4 das 24 horas. Abra o Relógio de Westeros para ver.', itens:
+      CAL_HORAS.map(x=> ({nome:`${x.ic} ${x.nome}`, tipo:'—', txt:`Da ${x.de}ª à ${((x.de+2)%24)+1}ª hora.`})).concat([
+      {nome:'Dizendo a hora', tipo:'—', txt:'Fala-se "na Hora do Lobo" em vez de "às 22h". Quando precisar de precisão, use o número: "na 23ª hora, Hora do Lobo". O dia muda quando a 24ª hora termina e começa a 1ª.'}
+    ])},
+    {grupo:'Usando o calendário no VTT', itens:[
+      {nome:'Dia atual', tipo:'—', txt:'O quadro "Hoje na campanha" mostra a data, a semana, se é Dia de Septo, a hora e a estação. Todos veem; só o mestre muda.'},
+      {nome:'Passar o tempo (mestre)', tipo:'—', txt:'Use + 1 dia, + semana (vai para o primeiro dia da próxima semana), + lua e os botões de hora. "Definir data" coloca qualquer dia, hora e estação. Cada avanço fica registrado em "Passagem dos dias".'},
+      {nome:'Dias vividos', tipo:'—', txt:'Clique em "🚩 Hoje é o início da campanha" no primeiro dia da história. A partir daí, cada dia que passa fica marcado no calendário como vivido, e o quadro conta em que dia da campanha vocês estão.'},
+      {nome:'Anotações', tipo:'—', txt:'Clique em qualquer dia para ver e escrever o que aconteceu nele (todos podem anotar). Dias com anotação mostram um número. O mestre também pode tornar o dia clicado o dia atual.'}
+    ]}
+  ];
+
   let unsubGuerra = null;
   let guerraSel = null;
   function guerraRef(){ return db.collection(COLLECTION).doc(session.campaignId).collection('guerra').doc('batalha'); }
