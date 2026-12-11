@@ -5525,6 +5525,11 @@ window.gdtEncaixarNoLimite = function(url, limite){
     if(f && f.tipo==='dragao') return vaFicha(f) + resFogoDragao(f);
     return Math.floor(vaFicha(f) / 2);
   }
+  /* Escamas de dragão: armas comuns (aço, porretes, flechas) mal arranham. Contra elas o dragão soma
+     este bônus ao VA. Não vale contra aço valiriano, escorpiões/balistas, fogo ou outro dragão. */
+  const DRAGAO_ESCAMAS_BONUS = {'Pequeno':2, 'Jovem':5, 'Adulto':8, 'Veterano':10, 'Ancião':12};
+  function dragaoEscamasBonus(f){ return (f && f.tipo==='dragao') ? (DRAGAO_ESCAMAS_BONUS[f.idade||'Adulto'] || 0) : 0; }
+  function ehArmaAntiDragao(nome, qualidades){ return /valirian|escorpi|balista|matadra/i.test(String(nome||'') + ' ' + String(qualidades||'')); }
   function ehAtaqueDeFogo(nome, qualidades){ return /baforada|fogo|chama|dracarys/i.test(String(nome||'') + ' ' + String(qualidades||'')); }
   /* Vantagens/desvantagens com bônus numéricos: ao entrar ou sair da ficha (pelo catálogo), o bônus
      é somado/subtraído e fica registrado no item (bonusAplicado), pra sair certinho depois. */
@@ -9592,7 +9597,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
                 
                 <div><label>Bônus Saúde</label><input type="number" data-field="bonusSaude" value="${f.bonusSaude||0}" ${editable?'':'disabled'}></div>
               </div>
-              ${isDragao?`<div style="font-size:.85rem;color:var(--muted);margin-top:.3rem;">Valor de Armadura = Vigor + metade dos dados de bônus na especialidade "Resistência" + Bônus Valor Armadura (de vantagens como Escamas Espessas). Não altera a Defesa em Combate — só indica quanto reduzir do dano recebido.<br>🔥 Dragões não são imunes a fogo: contra Baforada e chamas, use VA + Resistência ao Fogo (<b>${d.valorArmadura + d.resFogo}</b>). A Resistência vem da idade (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6) e de vantagens como Escamas Ígneas.</div>`:''}
+              ${isDragao?`<div style="font-size:.85rem;color:var(--muted);margin-top:.3rem;">Valor de Armadura = Vigor + metade dos dados de bônus na especialidade "Resistência" + Bônus Valor Armadura (de vantagens como Escamas Espessas). Não altera a Defesa em Combate — só indica quanto reduzir do dano recebido.<br>🛡 Escamas: contra armas comuns (espadas, machados, flechas…) soma +${dragaoEscamasBonus(f)} ao VA (${escapeHtml(f.idade||'Adulto')}). Não vale contra aço valiriano, escorpiões, fogo ou outro dragão.<br>🔥 Dragões não são imunes a fogo: contra Baforada e chamas, use VA + Resistência ao Fogo (<b>${d.valorArmadura + d.resFogo}</b>). A Resistência vem da idade (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6) e de vantagens como Escamas Ígneas.</div>`:''}
               <label>Ferimentos <span style="text-transform:none;">(≤ Vigor)</span></label>
               <div class="checkbox-row">${ferimCheckboxes}</div>
               <label>Lesões <span style="text-transform:none;">(&lt; Vigor)</span></label>
@@ -12469,6 +12474,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         armaNome: at.nome, total, defesa, graus, acertou: graus>0, danoBase: at.dano, perfurante: at.perf, danoBruto,
         fogo: armaUsada ? ehAtaqueDeFogo(armaUsada.nome, armaUsada.qualidades) : ehAtaqueDeFogo(at.nome),
         deDragao: f.tipo==='dragao',
+        antiDragao: armaUsada ? ehArmaAntiDragao(armaUsada.nome, armaUsada.qualidades) : ehArmaAntiDragao(at.nome),
         rolls, descartados: Array.from(discarded), por: session.playerName, clientTime: Date.now(), veneno: venInfo
       });
       fechar();
@@ -12535,12 +12541,18 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       danoDireto: '',
       fogo: !!(ataque && ataque.fogo),
       dvd: !!(ataque && ataque.deDragao) && f.tipo==='dragao',
+      escamas: f.tipo==='dragao' && !(ataque && (ataque.antiDragao || ataque.deDragao)),
       va: 0,
       fer: 0, lesao: false
     };
     /* VA: fogo de dragão usa VA + Resistência (dragão) ou metade do VA (os demais); garras, dentes
        e fogo de OUTRO DRAGÃO atravessam escamas: contra dragão, esse VA conta pela metade */
-    const vaPara = (ff)=>{ let v = st.fogo ? vaContraFogo(ff) : vaFicha(ff); if(st.dvd && ff.tipo==='dragao') v = Math.floor(v/2); return v; };
+    const vaPara = (ff)=>{
+      let v = st.fogo ? vaContraFogo(ff) : vaFicha(ff);
+      if(st.dvd && ff.tipo==='dragao') v = Math.floor(v/2);
+      else if(st.escamas && !st.fogo && ff.tipo==='dragao') v += dragaoEscamasBonus(ff); // arma comum contra escamas
+      return v;
+    };
     st.va = vaPara(f);
     if(ataque && ataque.semArmadura) st.va = 0;
     if(ven){ st.direto = true; st.danoDireto = ven.dano||0; st.va = 0; }
@@ -12591,6 +12603,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
           <button type="button" class="seg-btn ${st.direto?'on':''}" data-direto="1">Dano direto</button>
         </div>
         ${ven || (ataque && ataque.semArmadura) ? '' : `<label class="chk-linha" title="Dragões somam a Resistência ao Fogo ao VA; os demais usam só metade do VA da armadura"><input type="checkbox" data-fogo ${st.fogo?'checked':''}> 🔥 Fogo de dragão ${st.fogo ? `<span class="muted">— ${f.tipo==='dragao' ? `VA ${vaFicha(f)} + Resistência ao Fogo ${resFogoDragao(f)}` : `metade do VA da armadura (${vaFicha(f)} → ${Math.floor(vaFicha(f)/2)})`}</span>` : ''}</label>`}
+        ${ven || (ataque && ataque.semArmadura) || f.tipo!=='dragao' || st.fogo || st.dvd ? '' : `<label class="chk-linha" title="Desmarque para aço valiriano, escorpião/balista ou outra arma capaz de furar escamas"><input type="checkbox" data-escamas ${st.escamas?'checked':''}> <span>🛡 Arma comum contra escamas <span class="muted">${st.escamas ? `— +${dragaoEscamasBonus(f)} VA (dragão ${escapeHtml(f.idade||'Adulto')}); desmarque se for aço valiriano ou escorpião` : '— aço valiriano / escorpião: sem bônus'}</span></span></label>`}
         ${ven || (ataque && ataque.semArmadura) || f.tipo!=='dragao' ? '' : `<label class="chk-linha" title="Garras, dentes e fogo de outro dragão atravessam escamas"><input type="checkbox" data-dvd ${st.dvd?'checked':''}> 🐉 Atacado por outro dragão ${st.dvd ? `<span class="muted">— a armadura conta pela metade</span>` : ''}</label>`}
         ${st.direto ? `
         <div class="atk-grid">
@@ -12639,6 +12652,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       box.querySelectorAll('[data-direto]').forEach(b=> b.addEventListener('click', ()=>{ st.direto = b.dataset.direto==='1'; render(); }));
       box.querySelectorAll('[data-c]').forEach(inp=> inp.addEventListener('change', ()=>{ st[inp.dataset.c] = inp.value; render(); }));
       const cbFogo = box.querySelector('[data-fogo]'); if(cbFogo) cbFogo.addEventListener('change', ()=>{ const ff = fichasCache[fichaId]||f; st.fogo = cbFogo.checked; st.va = vaPara(ff); render(); });
+      const cbEsc = box.querySelector('[data-escamas]'); if(cbEsc) cbEsc.addEventListener('change', ()=>{ const ff = fichasCache[fichaId]||f; st.escamas = cbEsc.checked; st.va = vaPara(ff); render(); });
       const cbDvd = box.querySelector('[data-dvd]'); if(cbDvd) cbDvd.addEventListener('change', ()=>{ const ff = fichasCache[fichaId]||f; st.dvd = cbDvd.checked; st.va = vaPara(ff); render(); });
       box.querySelectorAll('[data-fer]').forEach(b=> b.addEventListener('click', ()=>{ st.fer = Math.max(0, calcular().ferUsados + parseInt(b.dataset.fer,10)); render(); }));
       const les = box.querySelector('[data-lesao]'); if(les) les.addEventListener('change', ()=>{ st.lesao = les.checked; if(st.lesao) st.fer = 0; render(); });
@@ -15023,6 +15037,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'Montar e desmontar', tipo:'Menor', txt:'Só com o dragão pousado. Prender ou soltar as correntes da sela é mais uma ação menor. Saltar de um dragão em altitude Baixa é Atletismo (Saltar) Formidável (12), com 3d6 de dano se falhar.'},
       {nome:'Vínculo', tipo:'—', acao:'montVinculo', txt:'Fora do combate: Lidar com Animais (Dragões) contra a Vontade passiva do dragão (Vontade × 4): −3 Fleumático, +3 Melancólico, +6 Colérico, +6 se ele já tem cavaleiro. 2+ graus: vínculo formado. 1 grau: tolera, mas não obedece. Falha por 5 ou mais: ataca. Sangue do Dragão dá +1D; dragão Indomável dá −2D.'},
       {nome:'Fogo de dragão', tipo:'—', txt:'Dragões não são imunes: contra fogo, usam VA + Resistência ao Fogo (Pequeno 2, Jovem 3, Adulto 4, Veterano 5, Ancião 6, mais vantagens). Os demais usam só metade do VA da armadura. Marque "Fogo de dragão" ao receber o dano — a Baforada já vem marcada.'},
+      {nome:'Escamas contra armas comuns', tipo:'—', txt:'Espadas, machados, maças, lanças e flechas comuns mal arranham um dragão: contra elas, o dragão soma ao VA Pequeno +2, Jovem +5, Adulto +8, Veterano +10, Ancião +12. Aço valiriano, escorpiões e balistas ignoram esse bônus (o app reconhece pelo nome ou pelas qualidades da arma; na tela de dano dá para desmarcar). Fogo e outros dragões também não esbarram nele.'},
       {nome:'Dragão contra dragão', tipo:'—', txt:'Garras, dentes e fogo de dragão atravessam escamas: contra o ataque de outro dragão, o VA do dragão atingido (ou o VA + Resistência, no fogo) conta pela metade. A tela de dano já marca "Atacado por outro dragão".'},
       {nome:'Brechas', tipo:'—', txt:'Um dragão que ataca outro MAIS VELHO ganha +1B por idade de diferença (um Pequeno contra um Ancião rola +4B): o menor é mais ágil e acha as falhas nas escamas. O app soma sozinho no ataque.'},
       {nome:'Idade e poder', tipo:'—', txt:'No 1 contra 1 o dragão mais velho vence quase sempre; em grupo, os mais novos têm chance. Bônus das armas naturais — Garras/Mordida/Baforada: Pequeno +2/+3/+3, Jovem +2/+4/+4, Adulto +3/+4/+5, Veterano +3/+5/+6, Ancião +4/+5/+7. Na criação, Pequenos ganham 2 vantagens grátis e Jovens, 1. Movimento: Pequeno 10 m, Jovem 9 m, Adulto 8 m, Veterano 7 m, Ancião 6 m — quanto mais velho e pesado, mais lento (Vôo = 4×; cada 2B em Voar soma +1 m).'}
@@ -15033,6 +15048,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
   const GUIA_MONTARIA = [
     {grupo:'O básico', intro:'Regra da casa. Quem monta um dragão usa Lidar com Animais com a especialidade Dragões. Cavaleiro e dragão agem no mesmo turno, na iniciativa do cavaleiro: o cavaleiro gasta as ações dele, e o dragão, as dele — se obedecer.', itens:[
       {nome:'Especialidades do dragão', tipo:'—', txt:'Luta: Garras (ação menor) e Mordida (ação maior). Vontade: Baforada (ação maior, Área, Longo Alcance; recarrega em 1d3+1 turnos). Atletismo: Voar — cada 2B somam +1 m de Movimento (+4 m de Vôo). O bônus dessas especialidades entra sozinho nos ataques.'},
+      {nome:'Escamas', tipo:'—', txt:'Armas comuns mal arranham um dragão: contra espadas, machados, lanças e flechas comuns ele soma ao VA Pequeno +2, Jovem +5, Adulto +8, Veterano +10, Ancião +12. Aço valiriano, escorpiões e balistas ignoram esse bônus.'},
       {nome:'Temperamento', tipo:'—', txt:'Dragões não têm objetivos nem virtudes: têm um temperamento (Sanguíneo, Fleumático, Melancólico ou Colérico). Ele define como o dragão age quando não obedece e deixa o vínculo mais fácil ou mais difícil.'},
       {nome:'Movimento', tipo:'—', txt:'Quanto mais velho, mais pesado e lento: Pequeno 10 m, Jovem 9 m, Adulto 8 m, Veterano 7 m, Ancião 6 m. Vôo = 4× o Movimento.'}
     ]},
