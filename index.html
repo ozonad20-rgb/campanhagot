@@ -4083,9 +4083,14 @@ window.gdtEncaixarNoLimite = function(url, limite){
      NPC só oferece os nomes acima. A única exceção prevista no livro (Cap. 11, Criaturas) é "Voar",
      de Atletismo — o equivalente de Correr para animais voadores, usada só em fichas de dragão.
      Regra da casa: "Dragões" (Lidar com Animais) — vínculo, comando e manobras de quem monta dragões. */
-  const ESPECIALIDADES_CRIATURA = { atletismo:['Voar'] };
+  const ESPECIALIDADES_CRIATURA = { atletismo:['Voar'], luta:['Garras','Mordida'], vontade:['Baforada'] };
   function normTxt(s){ return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' '); }
-  function espCatalogo(h, criatura){ return (ESPECIALIDADES_CATALOGO[h]||[]).concat(criatura ? (ESPECIALIDADES_CRIATURA[h]||[]) : []); }
+  // dragão em Luta: só armas naturais (Garras e Mordida) — esgrima, machados etc. não fazem sentido
+  const ESPECIALIDADES_CRIATURA_SO = ['luta'];
+  function espCatalogo(h, criatura){
+    if(criatura && ESPECIALIDADES_CRIATURA_SO.includes(h)) return (ESPECIALIDADES_CRIATURA[h]||[]).slice();
+    return (ESPECIALIDADES_CATALOGO[h]||[]).concat(criatura ? (ESPECIALIDADES_CRIATURA[h]||[]) : []);
+  }
   function espCanonica(h, nome, criatura){ const n = normTxt(nome); return espCatalogo(h, criatura).find(x=> normTxt(x)===n) || null; }
   function espDisponiveis(h, usadas, criatura){
     const u = (usadas||[]).map(normTxt);
@@ -4542,9 +4547,10 @@ window.gdtEncaixarNoLimite = function(url, limite){
       }
       (f2.pontosDestinoUsos = f2.pontosDestinoUsos||[]).unshift({tipo: modo==='queimar'?'queima':'gasto', texto: efeito + (nota?` — ${nota}`:''), data: Date.now()});
       scheduleFichaSave(fichaId, f2); flushFichaSave();
-      publicarCarta({tipo:'destino', modo, nome: modo==='queimar'?'Ponto de Destino queimado':'Ponto de Destino gasto', desc: efeito + (nota?` (${nota})`:''), fichaId});
+      if(!(f2.tipo==='npcImportante' && f2.rollVisibility==='privada')) publicarCarta({tipo:'destino', modo, nome: modo==='queimar'?'Ponto de Destino queimado':'Ponto de Destino gasto', desc: efeito + (nota?` (${nota})`:''), fichaId});
       fechar();
       if(currentEditingId===fichaId) renderEditor(fichaId);
+      if(f2.tipo==='npcImportante') refreshVistasDaFicha(fichaId);
     });
   }
 
@@ -5500,8 +5506,9 @@ window.gdtEncaixarNoLimite = function(url, limite){
     let mudou = false;
     const armas = f.armas.map(a=>{
       const n = novas.find(x=> x.nome===a.nome);
-      if(!n || String(a.dano||'').replace(/\s/g,'')===n.dano) return a;
-      mudou = true; return Object.assign({}, a, {dano: n.dano});
+      if(!n) return a;
+      if(String(a.dano||'').replace(/\s/g,'')===n.dano && a.habilidade===n.habilidade && a.especialidadeNome===n.especialidadeNome) return a;
+      mudou = true; return Object.assign({}, a, {dano: n.dano, habilidade: n.habilidade, especialidadeNome: n.especialidadeNome});
     });
     return mudou ? armas : null;
   }
@@ -5556,11 +5563,11 @@ window.gdtEncaixarNoLimite = function(url, limite){
     const b = DRAGAO_ARMAS_NATURAIS_POR_IDADE[idade] || DRAGAO_ARMAS_NATURAIS_POR_IDADE['Adulto'];
     const fmtDano = (base, bonus)=> bonus>0 ? `${base}+${bonus}` : base;
     return [
-      {nome:'Garras', habilidade:'luta', dano:fmtDano('Atletismo', b.garra),
+      {nome:'Garras', habilidade:'luta', especialidadeNome:'Garras', dano:fmtDano('Atletismo', b.garra),
         qualidades:'Ataque natural, ação menor — não pode ser desarmado.'},
-      {nome:'Mordida', habilidade:'luta', dano:fmtDano('Atletismo', b.mordida),
+      {nome:'Mordida', habilidade:'luta', especialidadeNome:'Mordida', dano:fmtDano('Atletismo', b.mordida),
         qualidades:'Ataque natural, ação maior — não pode ser desarmado.'},
-      {nome:'Baforada', habilidade:'pontaria', dano:fmtDano('Vontade', b.baforada),
+      {nome:'Baforada', habilidade:'vontade', especialidadeNome:'Baforada', dano:fmtDano('Vontade', b.baforada),
         qualidades:'Ataque natural, ação maior, Área, Longo Alcance — recarrega em 1d3+1 turnos depois de usada.'}
     ];
   }
@@ -5713,7 +5720,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
     const cav = dragaoCavaleiroId(f);
     const cavNome = cav ? (fichasCache[cav].nome||'?') : (f.casa ? f.casa + ' (sem ficha)' : 'Ninguém');
     return `<div class="panel-box">
-      <h3>🐉 Montaria</h3>
+      <h3>🐉 Montaria <button type="button" class="btn btn-mini" data-guiamontaria style="margin-left:auto;">📖 Guia de Montaria</button></h3>
       <div class="field-row">
         <div><label>Cavaleiro vinculado</label><div class="mont-cav">${escapeHtml(cavNome)}${f.vinculo && f.vinculo.em ? ` <small class="muted">desde ${new Date(f.vinculo.em).toLocaleDateString('pt-BR')}</small>` : ''}</div></div>
         <div><label>Altitude</label><select data-mont="altitude" ${editable?'':'disabled'}>${DRAGAO_ALTITUDES.map(a=> `<option value="${a.k}" ${(f.altitude||'chao')===a.k?'selected':''}>${a.nome}</option>`).join('')}</select></div>
@@ -5727,7 +5734,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
         <button type="button" class="btn" data-montabrir="queda">⚠️ Teste de queda</button>
         ${session.role==='mestre' && (f.vinculo || f.casa) ? `<button type="button" class="btn ghost" data-montromper>✂ Romper vínculo</button>` : ''}
       </div>
-      <p class="muted" style="font-size:.8rem;margin:.4rem 0 0;">Chão: alcance de tudo · Baixa: arcos, lanças e bestas · Alta: só outros dragões e escorpiões. Veja "Cavaleiro de dragão" no Guia de Combate.</p>
+      <p class="muted" style="font-size:.8rem;margin:.4rem 0 0;">Chão: alcance de tudo · Baixa: arcos, lanças e bestas · Alta: só outros dragões e escorpiões. Regras completas no 📖 Guia de Montaria.</p>
     </div>`;
   }
   function wireMontariaDragao(id){
@@ -5741,6 +5748,7 @@ window.gdtEncaixarNoLimite = function(url, limite){
       if(mor.checked){ dragaoLiberarPD(id, 'morte de'); toast('Dragão marcado como morto. Os PD investidos voltaram ao cavaleiro.'); }
     });
     document.querySelectorAll('[data-montabrir]').forEach(b=> b.addEventListener('click', ()=> abrirMontariaDragao(id, b.dataset.montabrir)));
+    document.querySelectorAll('[data-guiamontaria]').forEach(b=> b.addEventListener('click', ()=> abrirGuia('montaria')));
     const rom = document.querySelector('[data-montromper]');
     if(rom) rom.addEventListener('click', ()=>{
       if(!confirm('Romper o vínculo deste dragão com o cavaleiro?')) return;
@@ -8549,14 +8557,43 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         ${(f.habilidadesExtras||[]).map(x=> `<p class="regra"><strong>${escapeHtml(x.nome||'')}</strong>${x.tipo?` <span class="muted">(${escapeHtml(x.tipo)})</span>`:''}: ${escapeHtml(x.desc||'')}</p>`).join('')}
       </section>`:''}
 
-      ${(C.pd || f.notas)?`<footer class="npc-rodape">
-        ${C.pd?`<span>Pontos de Destino: <b>${f.pontosDestino||0}</b></span>`:''}
-        ${f.notas?`<p class="npc-notas">${escapeHtml(f.notas)}</p>`:''}
+      <section class="bloco bloco-pd"><h3>Pontos de Destino</h3>
+        <div class="pd-reserva">
+          <div class="pd-num" title="Pontos de Destino disponíveis"><b>${f.pontosDestino||0}</b><span>Pontos de<br>Destino</span></div>
+          <div class="pd-info">${(f.pontosDestinoGastos||0) ? `<span class="pd-gastos">✋ ${f.pontosDestinoGastos} gasto(s) — voltam ao cumprir um objetivo</span>` : `<span class="muted">${C.pd ? 'Reserva do NPC' : 'NPCs secundários e terciários normalmente não têm, mas o mestre pode dar'}</span>`}
+            ${editable ? `<span class="pd-mestre"><label>Ajustar</label><input type="number" class="num" min="0" data-npcpdajuste value="${f.pontosDestino||0}">${(f.pontosDestinoGastos||0)?`<button type="button" class="btn btn-mini" data-npcpd="recuperar" title="Objetivo cumprido: devolver os gastos">↺ Devolver gastos</button>`:''}</span>` : ''}
+          </div>
+          ${editable ? `<div class="pd-botoes"><button type="button" class="btn primary" data-npcpd="gastar" ${(f.pontosDestino||0)<1?'disabled':''}>✋ Usar</button><button type="button" class="btn danger" data-npcpd="queimar" ${(f.pontosDestino||0)<1?'disabled':''}>🔥 Queimar</button></div>` : ''}
+        </div>
+        ${(f.pontosDestinoUsos||[]).length ? `<details class="pd-registro"><summary>Registro de Pontos de Destino (${(f.pontosDestinoUsos||[]).length})</summary>
+          ${(f.pontosDestinoUsos||[]).map(u=> `<div class="pd-reg-linha ${u.tipo||''}"><span class="pd-reg-ico">${u.tipo==='queima'?'🔥':u.tipo==='gasto'?'✋':u.tipo==='recuperado'?'↺':u.tipo==='recompensa'?'🎁':'•'}</span><span class="flex1">${escapeHtml(u.texto||'')}${u.data?`<small>${new Date(u.data).toLocaleDateString('pt-BR')}</small>`:''}</span></div>`).join('')}
+        </details>` : ''}
+      </section>
+
+      ${f.notas?`<footer class="npc-rodape">
+        <p class="npc-notas">${escapeHtml(f.notas)}</p>
       </footer>`:''}
     </article>`;
   }
 
   function wireNpcSheet(root, id, ctx){
+    root.querySelectorAll('[data-npcpd]').forEach(b=> b.addEventListener('click', ev=>{
+      ev.stopPropagation();
+      const modo = b.dataset.npcpd;
+      if(modo==='recuperar'){
+        const f2 = fichasCache[id]; const n = f2.pontosDestinoGastos||0; if(!n) return;
+        f2.pontosDestino = (f2.pontosDestino||0) + n; f2.pontosDestinoGastos = 0;
+        (f2.pontosDestinoUsos = f2.pontosDestinoUsos||[]).unshift({tipo:'recuperado', texto:`${n} ponto(s) devolvido(s) — objetivo cumprido`, data:Date.now()});
+        scheduleFichaSave(id, f2); flushFichaSave(); refreshVistasDaFicha(id);
+        return;
+      }
+      abrirPontoDestino(id, modo);
+    }));
+    const pdAj = root.querySelector('[data-npcpdajuste]');
+    if(pdAj) pdAj.addEventListener('change', ()=>{
+      const f2 = fichasCache[id]; f2.pontosDestino = Math.max(0, parseInt(pdAj.value,10)||0);
+      scheduleFichaSave(id, f2); flushFichaSave(); refreshVistasDaFicha(id);
+    });
     try{ wireVenenosAba(root, id, ()=> renderFichasList()); }catch(e){}
     const sheet = root.querySelector(`[data-npcsheet="${id}"]`);
     if(!sheet) return;
@@ -14976,7 +15013,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     ]},
     {grupo:'Cavaleiro de dragão (no ar)', intro:'Regra da casa. Cavaleiro e dragão agem no mesmo turno, na iniciativa do cavaleiro: o cavaleiro gasta as ações dele, e o dragão, as dele, se obedecer. Os testes do cavaleiro usam Lidar com Animais com a especialidade Dragões. Há três altitudes: Chão, Baixa (ao alcance de arcos, bestas e lanças) e Alta (só outros dragões e escorpiões alcançam).', itens:[
       {nome:'Comandar', tipo:'Menor', acao:'montComandar', txt:'Lidar com Animais (Dragões) contra a Dificuldade da manobra: comando simples 6, mergulho ou rasante 9, Dracarys perto de aliados 12, esquivar de escorpião ou de outro dragão 12, voar em tempestade 15. +6 se você não tem vínculo com o dragão. Sucesso: o dragão usa as ações dele como você mandou. Falha: ele age pelo temperamento; se a manobra era de 9 ou mais, você faz um teste de queda.'},
-      {nome:'Dracarys', tipo:'Menor', txt:'Ordenar a Baforada é um Comandar; o dragão gasta a ação maior dele para soltar o fogo (Pontaria, Área, Longo Alcance). Depois a Baforada recarrega em 1d3+1 turnos.'},
+      {nome:'Dracarys', tipo:'Menor', txt:'Ordenar a Baforada é um Comandar; o dragão gasta a ação maior dele para soltar o fogo (teste de Vontade + especialidade Baforada; Área, Longo Alcance). Depois a Baforada recarrega em 1d3+1 turnos.'},
       {nome:'Mudar de altitude', tipo:'Menor', txt:'Um comando simples: o dragão sobe ou desce uma altitude por ação menor dele. Decolar do chão é ação maior do dragão (menor com Decolagem Explosiva).'},
       {nome:'Carga aérea (mergulho)', tipo:'Maior', txt:'Comando de mergulho (9): o dragão desce pelo menos uma altitude e ataca no fim, como uma carga (−1D no teste, +2 no dano). Predador dos Céus e Mergulho Mortal melhoram esse ataque.'},
       {nome:'Atacar do dragão', tipo:'Menor', txt:'O cavaleiro pode atacar com arco, besta, lança ou arma arremessada, com −1D por estar instável. Só alcança alvos na mesma altitude ou uma abaixo. Armas corpo a corpo comuns só alcançam quem está no chão ao lado do dragão pousado.'},
@@ -14989,6 +15026,39 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       {nome:'Dragão contra dragão', tipo:'—', txt:'Garras, dentes e fogo de dragão atravessam escamas: contra o ataque de outro dragão, o VA do dragão atingido (ou o VA + Resistência, no fogo) conta pela metade. A tela de dano já marca "Atacado por outro dragão".'},
       {nome:'Brechas', tipo:'—', txt:'Um dragão que ataca outro MAIS VELHO ganha +1B por idade de diferença (um Pequeno contra um Ancião rola +4B): o menor é mais ágil e acha as falhas nas escamas. O app soma sozinho no ataque.'},
       {nome:'Idade e poder', tipo:'—', txt:'No 1 contra 1 o dragão mais velho vence quase sempre; em grupo, os mais novos têm chance. Bônus das armas naturais — Garras/Mordida/Baforada: Pequeno +2/+3/+3, Jovem +2/+4/+4, Adulto +3/+4/+5, Veterano +3/+5/+6, Ancião +4/+5/+7. Na criação, Pequenos ganham 2 vantagens grátis e Jovens, 1. Movimento: Pequeno 10 m, Jovem 9 m, Adulto 8 m, Veterano 7 m, Ancião 6 m — quanto mais velho e pesado, mais lento (Vôo = 4×; cada 2B em Voar soma +1 m).'}
+    ]}
+  ];
+
+  /* Guia de Montaria — resumo das regras da casa para montar dragões (aberto pela ficha do dragão) */
+  const GUIA_MONTARIA = [
+    {grupo:'O básico', intro:'Regra da casa. Quem monta um dragão usa Lidar com Animais com a especialidade Dragões. Cavaleiro e dragão agem no mesmo turno, na iniciativa do cavaleiro: o cavaleiro gasta as ações dele, e o dragão, as dele — se obedecer.', itens:[
+      {nome:'Especialidades do dragão', tipo:'—', txt:'Luta: Garras (ação menor) e Mordida (ação maior). Vontade: Baforada (ação maior, Área, Longo Alcance; recarrega em 1d3+1 turnos). Atletismo: Voar — cada 2B somam +1 m de Movimento (+4 m de Vôo). O bônus dessas especialidades entra sozinho nos ataques.'},
+      {nome:'Temperamento', tipo:'—', txt:'Dragões não têm objetivos nem virtudes: têm um temperamento (Sanguíneo, Fleumático, Melancólico ou Colérico). Ele define como o dragão age quando não obedece e deixa o vínculo mais fácil ou mais difícil.'},
+      {nome:'Movimento', tipo:'—', txt:'Quanto mais velho, mais pesado e lento: Pequeno 10 m, Jovem 9 m, Adulto 8 m, Veterano 7 m, Ancião 6 m. Vôo = 4× o Movimento.'}
+    ]},
+    {grupo:'Vínculo', intro:'Sem vínculo, o dragão não aceita cavaleiro. Use o botão 🔗 Vínculo no quadro de Montaria.', itens:[
+      {nome:'Pelo teste', tipo:'—', txt:'Fora do combate: Lidar com Animais (Dragões) contra a Vontade passiva do dragão (Vontade × 4). Modificadores: −3 Fleumático, +3 Melancólico, +6 Colérico, +6 se ele já tem cavaleiro. Sangue do Dragão dá +1D; dragão Indomável dá −2D.'},
+      {nome:'Resultado', tipo:'—', txt:'2 ou mais graus: vínculo formado. 1 grau: o dragão tolera o pretendente, mas não obedece. Falha por 5 ou mais: o dragão ataca (Mordida ou Baforada, à escolha do mestre).'},
+      {nome:'Por Pontos de Destino', tipo:'—', txt:'Sem teste: o personagem investe PD no dragão — Pequeno 1, Jovem 2, Adulto 3, Veterano 4, Ancião 6. Esses PD ficam presos no dragão e não podem ser usados na ficha enquanto ele viver. Se o dragão morrer (o mestre marca ☠ na ficha dele), os PD voltam.'},
+      {nome:'Um cavaleiro por vez', tipo:'—', txt:'Um dragão só tem vínculo com um cavaleiro. Para trocar, o mestre rompe o vínculo atual (os PD investidos continuam presos enquanto o dragão viver).'}
+    ]},
+    {grupo:'Comandar', intro:'Use o botão 🎯 Comandar. Cada ordem é uma ação menor do cavaleiro.', itens:[
+      {nome:'Dificuldades', tipo:'Menor', txt:'Comando simples 6 · mergulho ou rasante 9 · Dracarys perto de aliados 12 · esquivar de escorpião ou de outro dragão 12 · voar em tempestade 15. +6 se o cavaleiro não tem vínculo com o dragão.'},
+      {nome:'Sucesso e falha', tipo:'—', txt:'Sucesso: o dragão gasta as ações dele como o cavaleiro mandou. Falha: ele age pelo temperamento; se a manobra era de Dificuldade 9 ou mais, o cavaleiro faz um teste de queda.'},
+      {nome:'Dracarys', tipo:'Menor', txt:'Mandar soltar fogo é um Comandar. O dragão gasta a ação maior dele: teste de Vontade + Baforada, em área. Depois a Baforada recarrega em 1d3+1 turnos.'}
+    ]},
+    {grupo:'No ar', intro:'Três altitudes: Chão, Baixa (ao alcance de arcos, bestas e lanças) e Alta (só outros dragões e escorpiões alcançam).', itens:[
+      {nome:'Mudar de altitude', tipo:'Menor', txt:'Comando simples: o dragão sobe ou desce uma altitude por ação menor dele. Decolar do chão é ação maior do dragão (menor com Decolagem Explosiva).'},
+      {nome:'Mergulho (carga aérea)', tipo:'Maior', txt:'Comando de mergulho (9): o dragão desce pelo menos uma altitude e ataca no fim, como uma carga: −1D no teste, +2 no dano.'},
+      {nome:'Atacar do dragão', tipo:'Menor', txt:'O cavaleiro ataca com arco, besta, lança ou arma arremessada com −1D por estar instável, só contra alvos na mesma altitude ou uma abaixo.'},
+      {nome:'Atacar o cavaleiro', tipo:'—', txt:'Quem mira o cavaleiro em cima do dragão rola −2D: é um alvo pequeno e em movimento.'},
+      {nome:'Segurar-se', tipo:'Maior', txt:'O cavaleiro se agarra às escamas ou às correntes: +2D no próximo teste de queda, até o início do próximo turno dele.'}
+    ]},
+    {grupo:'Queda', intro:'Use o botão ⚠️ Teste de queda.', itens:[
+      {nome:'Quando testar', tipo:'Nenhuma ação', txt:'Sempre que o dragão sofre um ferimento ou uma lesão, ou quando uma manobra de Dificuldade 9 ou mais falha.'},
+      {nome:'O teste', tipo:'—', txt:'Agilidade (Equilíbrio) Desafiadora (9); Formidável (12) se o dragão foi derrubado, atingido por escorpião ou teve falha crítica. Sela de correntes: +2D.'},
+      {nome:'Se cair', tipo:'—', txt:'No Chão: cai ao lado do dragão. Na Baixa: 3d6 de dano sem armadura. Na Alta: 10d6 de dano sem armadura.'},
+      {nome:'Montar e desmontar', tipo:'Menor', txt:'Só com o dragão pousado. Prender ou soltar as correntes da sela é mais uma ação menor. Saltar de um dragão em altitude Baixa: Atletismo (Saltar) Formidável (12), 3d6 de dano se falhar.'}
     ]}
   ];
   /* Guia de Intriga — dividido por assunto, com explicação do que é cada peça do sistema
@@ -15073,7 +15143,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
     ]}
   ];
   function abrirGuia(tipo, contextoId){
-    const dados = tipo==='intriga' ? GUIA_INTRIGA : tipo==='magia' ? GUIA_MAGIA : tipo==='guerra' ? GUIA_GUERRA : tipo==='guerraSimples' ? GUIA_GUERRA_SIMPLES : tipo==='calendario' ? GUIA_CALENDARIO : GUIA_COMBATE;
+    const dados = tipo==='intriga' ? GUIA_INTRIGA : tipo==='magia' ? GUIA_MAGIA : tipo==='guerra' ? GUIA_GUERRA : tipo==='guerraSimples' ? GUIA_GUERRA_SIMPLES : tipo==='calendario' ? GUIA_CALENDARIO : tipo==='montaria' ? GUIA_MONTARIA : GUIA_COMBATE;
     const ov = document.createElement('div'); ov.className = 'ui-overlay';
     const box = document.createElement('div'); box.className = 'ui-dialog guia-dialog';
     ov.appendChild(box); document.body.appendChild(ov);
@@ -15101,7 +15171,7 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
         conteudo = `<h4>${g.grupo}</h4>${g.intro?`<p class="guia-intro">${g.intro}</p>`:''}${g.itens.map(itemHtml).join('')}`;
       }
       box.innerHTML = `
-        <div class="ui-dialog-head"><h3>📖 Guia ${tipo==='intriga'?'de Intriga':tipo==='magia'?'de Magia':tipo==='guerra'?'da Guerra':tipo==='guerraSimples'?'da Guerra Simplificada':tipo==='calendario'?'de Calendário':'de Combate'}</h3><button class="icon-btn" data-x>✕</button></div>
+        <div class="ui-dialog-head"><h3>📖 Guia ${tipo==='intriga'?'de Intriga':tipo==='magia'?'de Magia':tipo==='guerra'?'da Guerra':tipo==='guerraSimples'?'da Guerra Simplificada':tipo==='calendario'?'de Calendário':tipo==='montaria'?'de Montaria':'de Combate'}</h3><button class="icon-btn" data-x>✕</button></div>
         <input type="search" class="busca" data-filtro placeholder="Buscar em todo o guia…" value="${escapeHtml(filtro)}">
         <div class="guia-layout">
           <nav class="guia-nav" aria-label="Seções do guia">${dados.map((g,i)=> `<button type="button" class="guia-nav-btn ${!q && i===secao?'on':''}" data-secao="${i}">${g.grupo}<span>${g.itens.length}</span></button>`).join('')}</nav>
@@ -21036,7 +21106,8 @@ ${mostra('bio') ? `            ${isNPC ? '' : `
       const pen = penalidadesFerimentosLesoes(d, hab);
       let grad = gradHab(d, hab), penD = pen.penalty;
       if(st.extraD>0) grad += st.extraD; else penD += -st.extraD;
-      const bonus = Math.max(0, Math.min(st.bonusB||0, grad));
+      const espA = armaEspAtual(d, A);
+      const bonus = Math.max(0, Math.min((st.bonusB||0) + (espA ? (espA.bonus||1) : 0), grad));
       const campo = gSimples() ? {} : (G().campo||{});
       const mod = pen.mod + ((G_CLIMA[campo.clima]||{}).mod || 0);
       const r = rollDiceCore(grad, bonus, penD, mod);
